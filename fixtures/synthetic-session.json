@@ -1,0 +1,101 @@
+{
+  "agent": {
+    "state": {
+      "session_id": "synthetic-001",
+      "context": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "分析这个数据，介绍下这个数据，并导入到udbx中\n\n输入文件: E:\\data\\demo.xlsx"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "我先读取技能并制定导入计划。"
+            },
+            {
+              "type": "tool_call",
+              "name": "Skill",
+              "input": {
+                "skill": "xlsx"
+              }
+            },
+            {
+              "type": "tool_result",
+              "name": "Skill",
+              "output": [
+                {
+                  "text": "xlsx skill ok"
+                }
+              ]
+            },
+            {
+              "type": "tool_call",
+              "name": "AgentX_MCP_Gateway__update_execution_steps",
+              "input": {
+                "planId": "demo-xlsx-udbx-import",
+                "title": "demo.xlsx 数据分析与 UDBX 导入",
+                "steps": [
+                  {
+                    "id": "s1",
+                    "title": "核实"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "tool_result",
+              "name": "AgentX_MCP_Gateway__update_execution_steps",
+              "output": [
+                {
+                  "text": "{\"kind\":\"agentx.execution.steps\",\"accepted\":true,\"plan\":{\"planId\":\"demo-xlsx-udbx-import\",\"title\":\"demo.xlsx 数据分析与 UDBX 导入\"}}"
+                }
+              ]
+            },
+            {
+              "type": "tool_call",
+              "name": "AgentX_MCP_Gateway__run_desktop_script",
+              "input": {
+                "requestFile": "E:/agentx/testData/req.json",
+                "parameters": {
+                  "out": "E:/agentx/testData/demo.udbx"
+                }
+              }
+            },
+            {
+              "type": "tool_result",
+              "name": "AgentX_MCP_Gateway__run_desktop_script",
+              "output": [
+                {
+                  "text": "DESKTOP_PRODUCT_MISMATCH: productRoot wrong"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "修正 productRoot 后重跑。"
+            }
+          ]
+        }
+      ],
+      "middle_context": {
+        "agentx_context_usage": {
+          "snapshot": {
+            "sessionId": "synthetic-001",
+            "model": "glm-5.3-flash",
+            "categories": {
+              "experts": 0,
+              "conversation": 10
+            }
+          }
+        }
+      }
+    }
+  }
+}

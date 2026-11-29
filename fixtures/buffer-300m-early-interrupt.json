@@ -1,0 +1,35 @@
+{
+  "session_id": "buffer-300m-early",
+  "agent": {
+    "memory": {
+      "content": [
+        [
+          {
+            "id": "u1",
+            "role": "user",
+            "content": "对道路做 300 米缓冲"
+          },
+          []
+        ],
+        [
+          {
+            "id": "a1",
+            "role": "assistant",
+            "status": "interrupted",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "先看看道路数据在哪。"
+              },
+              {
+                "type": "text",
+                "text": "好的"
+              }
+            ]
+          },
+          []
+        ]
+      ]
+    }
+  }
+}

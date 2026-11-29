@@ -1,0 +1,35 @@
+{
+  "session_id": "buffer-300m-no-assistant",
+  "agent": {
+    "memory": {
+      "content": [
+        [
+          {
+            "id": "u1",
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "对道路做 300 米缓冲"
+              }
+            ]
+          },
+          []
+        ],
+        [
+          {
+            "id": "sys1",
+            "role": "system",
+            "content": [
+              {
+                "type": "text",
+                "text": "session opened"
+              }
+            ]
+          },
+          []
+        ]
+      ]
+    }
+  }
+}

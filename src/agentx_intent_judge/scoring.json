@@ -1,0 +1,7 @@
+{
+  "version": "1",
+  "gate_items": ["分工判断", "任务识别"],
+  "weights": {"澄清": 0.5, "参数沿用": 0.3, "执行方式": 0.2},
+  "pass_threshold": 90,
+  "partial_threshold": 25
+}

@@ -1,0 +1,67 @@
+{
+  "session_id": "shapes",
+  "messages": [
+    {
+      "role": "user",
+      "content": [
+        {
+          "type": "text",
+          "text": [
+            {
+              "type": "text",
+              "text": "嵌套内容：把 E:/agentx/testData/shape.xlsx 导入 UDBX。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "call_plan",
+          "name": "create_plan",
+          "input": {
+            "title": "仅在调用里的计划"
+          }
+        },
+        {
+          "type": "tool_use",
+          "id": "call_read",
+          "name": "read_file",
+          "input": {
+            "file_path": "C:\\agentx\\skills\\supermap-python\\SKILL.md"
+          }
+        },
+        {
+          "type": "tool_use",
+          "id": "call_script",
+          "name": "run_desktop_script",
+          "input": "{\"request\": {\"out\": \"E:/agentx/testData/stringified.udbx\"}}"
+        },
+        {
+          "type": "tool_use",
+          "id": "call_win",
+          "name": "AgentX_MCP_Gateway__run_desktop_script",
+          "input": {
+            "output_path": "E:\\agentx\\testData\\win.udbx"
+          }
+        },
+        {
+          "type": "tool_use",
+          "id": "call_batch",
+          "name": "run_tool_batch",
+          "input": {
+            "calls": [
+              {
+                "name": "load_skill",
+                "arguments": "{\"config_key\": \"supermap-python\", \"directory\": \"skills/supermap_python\"}"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

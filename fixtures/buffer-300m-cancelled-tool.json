@@ -1,0 +1,23 @@
+{
+  "session_id": "buffer-300m-cancelled",
+  "messages": [
+    {
+      "role": "user",
+      "content": "对道路做 300 米缓冲"
+    },
+    {
+      "role": "assistant",
+      "status": "cancelled",
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "call_read",
+          "name": "read_file",
+          "input": {
+            "path": "E:/agentx/testData/notes.txt"
+          }
+        }
+      ]
+    }
+  ]
+}

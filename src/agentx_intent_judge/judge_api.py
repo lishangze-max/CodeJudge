@@ -1,0 +1,131 @@
+"""Judge backend for any OpenAI-compatible chat completions endpoint (stdlib only).
+
+Config comes from a JSON file (default ./judge.config.json, or --config). It is gitignored
+because it holds the API key. See judge.config.example.json. Environment variables are not read.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlparse
+
+from agentx_intent_judge.prompt import FOLLOW_UP_SENTENCE, render_prompt
+
+DEFAULT_CONFIG_PATH = Path("judge.config.json")
+REQUIRED_KEYS = ("base_url", "api_key", "model")
+CONFIG_KEYS = (*REQUIRED_KEYS, "timeout", "retries", "temperature")
+FORBIDDEN_JUDGE_MODELS = ("glm-5.3-flash",)
+
+
+@dataclass
+class JudgeConfig:
+    base_url: str
+    api_key: str
+    model: str
+    timeout: float = 120.0
+    retries: int = 2
+    temperature: float = 0.0
+
+    @property
+    def host(self) -> str:
+        return urlparse(self.base_url).netloc or self.base_url
+
+    @property
+    def url(self) -> str:
+        base = self.base_url.rstrip("/")
+        return base if base.endswith("/chat/completions") else base + "/chat/completions"
+
+
+def load_config(path: Path | None = None) -> JudgeConfig:
+    """Read the endpoint config from a JSON file. The environment is not consulted."""
+    path = Path(path) if path else DEFAULT_CONFIG_PATH
+    if not path.is_file():
+        raise ValueError(
+            f"找不到评判端点配置文件 {path}。复制 judge.config.example.json 为 {DEFAULT_CONFIG_PATH.name} 并填写，"
+            "或用 --config 指定路径。"
+        )
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"配置文件不是合法 JSON: {path}（{exc}）") from None
+    if not isinstance(data, dict):
+        raise ValueError(f"配置文件顶层必须是 JSON 对象: {path}")
+    unknown = sorted(set(data) - set(CONFIG_KEYS))
+    if unknown:
+        raise ValueError(f"配置文件里有不认识的键: {'、'.join(unknown)}。允许的键: {'、'.join(CONFIG_KEYS)}")
+    missing = [k for k in REQUIRED_KEYS if not str(data.get(k) or "").strip() or str(data[k]).startswith("<")]
+    if missing:
+        raise ValueError(f"配置文件 {path} 缺少或没填写: {'、'.join(missing)}")
+    name = str(data["model"]).strip()
+    if any(bad in name.lower().replace("\u200b", "") for bad in FORBIDDEN_JUDGE_MODELS):
+        raise ValueError(f"不要用 {name} 当评判模型，它是样本会话里被评的模型。")
+    return JudgeConfig(
+        base_url=str(data["base_url"]).strip(),
+        api_key=str(data["api_key"]).strip(),
+        model=name,
+        timeout=float(data.get("timeout", 120.0)),
+        retries=int(data.get("retries", 2)),
+        temperature=float(data.get("temperature", 0.0)),
+    )
+
+
+def build_messages(packet: dict[str, Any], *, missing_udbx_output_path: str) -> list[dict[str, str]]:
+    pasted = copy.deepcopy(packet)
+    flags = dict(pasted.get("rubric_flags") or {})
+    flags["missing_udbx_output_path"] = missing_udbx_output_path
+    pasted["rubric_flags"] = flags
+    packet_text = json.dumps(pasted, ensure_ascii=False, indent=2)
+    # Output format lives in judge-prompt.txt so the paste path and the API path match.
+    user = f"{FOLLOW_UP_SENTENCE}\n\n{packet_text}\n"
+    return [
+        {"role": "system", "content": render_prompt()},
+        {"role": "user", "content": user},
+    ]
+
+
+def call_judge(config: JudgeConfig, messages: list[dict[str, str]]) -> str:
+    body = json.dumps(
+        {"model": config.model, "messages": messages, "temperature": config.temperature},
+        ensure_ascii=False,
+    ).encode("utf-8")
+    request = urllib.request.Request(
+        config.url,
+        data=body,
+        method="POST",
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {config.api_key}"},
+    )
+    last_error = "未知错误"
+    for attempt in range(config.retries + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=config.timeout) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            return _extract_text(payload)
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", "replace")[:300]
+            last_error = f"HTTP {exc.code}: {detail}"
+            if exc.code not in (408, 429) and exc.code < 500:
+                break
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            last_error = f"网络错误: {exc}"
+        if attempt < config.retries:
+            time.sleep(2**attempt)
+    raise ValueError(f"调用评判端点失败（{config.host}）: {last_error}")
+
+
+def _extract_text(payload: Any) -> str:
+    try:
+        content = payload["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError):
+        raise ValueError("评判端点返回的形状不是 chat completions。") from None
+    if isinstance(content, list):
+        content = "".join(part.get("text", "") for part in content if isinstance(part, dict))
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError("评判端点返回了空内容。")
+    return content
