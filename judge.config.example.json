@@ -1,0 +1,8 @@
+{
+  "base_url": "<https://你的端点/v1，会自动补 /chat/completions>",
+  "api_key": "<你的 key>",
+  "model": "<评判模型名，不能是 glm-5.3-flash>",
+  "timeout": 300,
+  "retries": 2,
+  "temperature": 0
+}
