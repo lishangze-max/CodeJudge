@@ -4,5 +4,9 @@
   "model": "<评判模型名，不能是 glm-5.3-flash>",
   "timeout": 300,
   "retries": 2,
-  "temperature": 0
+  "temperature": 0,
+  "max_input_bytes": 2000000,
+  "max_input_tokens": 32000,
+  "max_timeout": 300,
+  "independent": null
 }

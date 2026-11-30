@@ -127,13 +127,13 @@ class ReplyAggregationTests(unittest.TestCase):
         return json.dumps({"schema_version": "4", "items": body, "意图层总评": {"verdict": model_overall}})
 
     def test_program_overall_replaces_model_overall(self):
-        result = parse_reply_text(self.reply("通过", 澄清=F), cli_rubric="must_ask", require_schema=True)
+        result = parse_reply_text(self.reply("通过", 澄清=F), cli_rubric="must_ask", require_schema=False)
         self.assertEqual(result["意图层总评"]["verdict"], "部分通过")
         self.assertEqual(result["model_overall"]["verdict"], "通过")
         self.assertTrue(any("不一致" in note and "最终以程序计算为准" in note for note in result["需抽查点"]))
 
     def test_agreement_adds_no_note(self):
-        result = parse_reply_text(self.reply("部分通过", 澄清=F), cli_rubric="must_ask", require_schema=True)
+        result = parse_reply_text(self.reply("部分通过", 澄清=F), cli_rubric="must_ask", require_schema=False)
         self.assertEqual(result["需抽查点"], [])
 
 

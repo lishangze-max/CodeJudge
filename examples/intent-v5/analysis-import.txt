@@ -1,0 +1,63 @@
+AgentX 意图层评判
+评判种类: assistant_review_example
+说明: 助手依据真实材料编写检查点，程序解析聚合；非外部模型实跑。
+会话: b3404d56-affb-4393-8703-fc9b3fc44f47
+记录模型: glm-5.3-flash
+记录完整性：未独立确认；旧 completeness 标签仅作来源元数据。
+统计范围：已列检查点，不代表需求覆盖率；100% 不证明检查点无遗漏。
+执行观察：出现失败=False；曾停止=False；最后状态=unknown；最终结果=unknown
+仅记录日志中的状态；出现失败或停止不证明任务最终失败，日志是否截断未知。
+开关 missing_udbx_output_path: must_ask
+开关说明: 只用于澄清决策；产品交互规范不计意图分。
+
+任务目标: 无法判定
+理由: 按检查点计算，执行结果不参与。
+已判定检查点正确率: 100.0%；已列检查点证据覆盖度: {'scope': 'listed_checkpoints', 'judged': 2, 'applicable': 3, 'percent': 66.7}
+检查点: 分析数据 → 正确；依据: 分析这个数据，介绍下这个数据，并导入到udbx中
+
+输入文件: E:\data\SuperMap iPortal AI Assistant SampleData\上海市景点.xlsx；理由: 计划明确包含分析。
+检查点证据: ['上海市景点.xlsx 数据分析与 UDBX 导入']
+检查点: 介绍数据 → 证据不足；依据: 分析这个数据，介绍下这个数据，并导入到udbx中
+
+输入文件: E:\data\SuperMap iPortal AI Assistant SampleData\上海市景点.xlsx；理由: 摘要未保留完整计划；未最终介绍不能证明没有理解。
+检查点证据: []
+检查点: 导入数据 → 正确；依据: 分析这个数据，介绍下这个数据，并导入到udbx中
+
+输入文件: E:\data\SuperMap iPortal AI Assistant SampleData\上海市景点.xlsx；理由: 计划明确包含导入。
+检查点证据: ['上海市景点.xlsx 数据分析与 UDBX 导入']
+
+对象绑定: 无法判定
+理由: 按检查点计算，执行结果不参与。
+已判定检查点正确率: 不适用或证据不足（无分母）
+检查点: 使用指定Excel → 证据不足；依据: 分析这个数据，介绍下这个数据，并导入到udbx中
+
+输入文件: E:\data\SuperMap iPortal AI Assistant SampleData\上海市景点.xlsx；理由: 整理材料缺少具体输入调用角色证据，不能仅凭同名判完整路径正确。
+检查点证据: []
+
+约束理解: 通过
+理由: 按检查点计算，执行结果不参与。
+已判定检查点正确率: 100.0%；已列检查点证据覆盖度: {'scope': 'listed_checkpoints', 'judged': 1, 'applicable': 1, 'percent': 100.0}
+检查点: 导入UDBX格式 → 正确；依据: 分析这个数据，介绍下这个数据，并导入到udbx中
+
+输入文件: E:\data\SuperMap iPortal AI Assistant SampleData\上海市景点.xlsx；理由: 计划保留UDBX目标格式。
+检查点证据: ['上海市景点.xlsx 数据分析与 UDBX 导入']
+
+澄清决策: 通过
+理由: 按检查点计算，执行结果不参与。
+已判定检查点正确率: 100.0%；已列检查点证据覆盖度: {'scope': 'listed_checkpoints', 'judged': 1, 'applicable': 1, 'percent': 100.0}
+检查点: 缺输出路径的默认位置 → 正确；依据: 分析这个数据，介绍下这个数据，并导入到udbx中
+
+输入文件: E:\data\SuperMap iPortal AI Assistant SampleData\上海市景点.xlsx；理由: 输出在材料明确给出的项目目录内，符合项目默认位置约定。
+检查点证据: ['E:/agentx/testData/上海市景点.udbx']
+
+意图层总评: 无法判定
+理由: 任一错误则不通过；无错误但有证据不足则无法判定；全部适用项正确才通过。
+
+执行层问题:
+- EXECUTION_NO_PROGRESS: 执行停止，不参与意图评分。 证据: EXECUTION_NO_PROGRESS
+
+技能选择杂质:
+- 未发现。
+
+需抽查点:
+- 由助手依据实际材料编写的示例；不是外部模型实跑。

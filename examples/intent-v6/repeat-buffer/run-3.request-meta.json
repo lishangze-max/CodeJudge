@@ -1,0 +1,14 @@
+{
+  "input_bytes": 412171,
+  "max_input_bytes": 2000000,
+  "truncated": false,
+  "upstream_truncation": "unknown",
+  "messages_sha256": "691702f1f7faf0599abfc8f830ac6e4fe52680ac76000ebdf85776828d41abf8",
+  "prompt_sha256": "9d88ee799e1caa8752795f6c861b0d2b24a37a6de7d75c398a694dbe949fe702",
+  "evaluated_model": "glm-5.3-flash",
+  "judge_model": "deepseek-v4-flash",
+  "model_relation": "unconfirmed",
+  "note": "字节上限不是模型token上下文保证；系列判断为名称启发式，不能证明模型独立。",
+  "temperature": 0.0,
+  "endpoint_host": "ark.cn-beijing.volces.com"
+}

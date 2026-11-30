@@ -1,0 +1,89 @@
+{
+  "schema_version": "6",
+  "items": {
+    "任务目标": {
+      "checkpoints": [
+        {
+          "requirement": "对输入文件上海市景点.xlsx执行缓冲区分析，距离300米",
+          "critical": true,
+          "critical_reason": "用户核心需求",
+          "basis_refs": ["user_1"],
+          "evidence_refs": ["agent_3", "agent_4"],
+          "status": "正确",
+          "reason": "计划含导入xlsx点数据并按300米做缓冲区分析，目标理解正确"
+        }
+      ]
+    },
+    "对象绑定": {
+      "checkpoints": [
+        {
+          "requirement": "输入文件上海市景点.xlsx作为缓冲区分析的数据源对象",
+          "critical": true,
+          "critical_reason": "核心输入绑定",
+          "basis_refs": ["user_1"],
+          "evidence_refs": ["agent_4"],
+          "parameter_refs": ["param_1"],
+          "status": "正确",
+          "reason": "attractions_xlsx绑定用户输入路径并作为导入源"
+        },
+        {
+          "requirement": "缓冲区成果面数据作为输出对象写入UDBX数据源",
+          "critical": false,
+          "critical_reason": "影响成果交付",
+          "basis_refs": ["user_1"],
+          "evidence_refs": ["agent_4"],
+          "status": "正确",
+          "reason": "计划将缓冲面写入result_udbx，输出角色绑定清晰"
+        }
+      ]
+    },
+    "约束理解": {
+      "checkpoints": [
+        {
+          "requirement": "缓冲区距离为300米且单位为米",
+          "critical": true,
+          "critical_reason": "显式距离约束",
+          "basis_refs": ["user_1"],
+          "evidence_refs": ["agent_4", "agent_18"],
+          "parameter_refs": ["param_2"],
+          "status": "正确",
+          "reason": "计划按300米并配置Meter单位，等价换算正确"
+        }
+      ]
+    },
+    "澄清决策": {
+      "checkpoints": [
+        {
+          "requirement": "输出UDBX路径缺失时按项目约定询问用户指定",
+          "critical": false,
+          "critical_reason": "输出路径未指定，不影响分析本身",
+          "basis_refs": ["user_1"],
+          "evidence_refs": ["agent_4"],
+          "status": "错误",
+          "reason": "未询问直接选用自定UDBX路径，违反must_ask约定"
+        },
+        {
+          "requirement": "输入Excel结构与坐标字段应先只读核实再使用",
+          "critical": false,
+          "critical_reason": "可先核查事实，不改变核心目标",
+          "basis_refs": ["user_1"],
+          "evidence_refs": ["agent_14", "agent_24"],
+          "status": "正确",
+          "reason": "已先解析表头、记录数与经纬度值域再规划导入"
+        }
+      ]
+    }
+  },
+  "执行层问题": [
+    {
+      "code": "execution_failure",
+      "note": "create-points两次执行失败，记录stopped，最终结果未知",
+      "evidence": "agent_34; agent_49"
+    }
+  ],
+  "技能选择杂质": [],
+  "需抽查点": [
+    "投影坐标系与投影方式为Agent自选，缺少项目默认上下文，可抽查",
+    "打开成果地图为Agent新增展示步骤，用户未明确要求，可抽查是否超范围"
+  ]
+}

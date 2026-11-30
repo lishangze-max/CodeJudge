@@ -7,3 +7,6 @@ out/
 judge.config.json
 dist/
 build/
+
+# Local test output (may depend on shell encoding)
+test-run.log

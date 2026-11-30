@@ -11,16 +11,27 @@ from agentx_intent_judge import judge_api
 from agentx_intent_judge.cli import main
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKET = ROOT / "fixtures" / "packets" / "b3404d56-packet.json"
+# A real AgentX session (4d73fc92: buffer analysis, 300 m), copied unchanged from the product.
+PACKET = ROOT / "fixtures" / "packets" / "default_4d73fc92-448c-4489-95e6-d5fd882b45b5.json"
 
+
+def _first_assistant_statement_ref() -> str:
+    """The id of the first assistant statement in the real session's source catalog."""
+    from agentx_intent_judge.extract import extract_file
+    from agentx_intent_judge.intent_v6 import source_catalog
+    from agentx_intent_judge.intent_view import build_intent_view
+    catalog = source_catalog(build_intent_view(extract_file(PACKET)))
+    return next(k for k, v in catalog.items() if v["role"] == "agent" and v["source"] == "assistant_statement")
+
+
+# A compact reply: refs only, the program fills the quoted text from the source catalog.
 REPLY = {
-    "schema_version": "4",
-    "items": {
-        name: {"verdict": "通过", "reason": "r", "evidence": ["e"]}
-        for name in ("任务识别", "澄清", "结果达成")
-    },
-    "意图层总评": {"verdict": "通过", "reason": "r", "evidence": ["e"]},
-    "rubric": {"missing_udbx_output_path": "must_ask"},
+    "schema_version": "6",
+    "items": {name: {"checkpoints": [{
+        "requirement": "检查用户请求", "critical": True, "critical_reason": "核心目标",
+        "basis_refs": ["user_1"], "evidence_refs": [_first_assistant_statement_ref()],
+        "status": "正确", "reason": "模拟端点，仅验证传输",
+    }]} for name in ("任务目标", "对象绑定", "约束理解", "澄清决策")}
 }
 
 
@@ -56,12 +67,24 @@ class JudgeApiTest(unittest.TestCase):
                 Path(tmp), base_url=f"http://127.0.0.1:{server.server_port}/v1", api_key="test-key", model="judge-x"
             )
             out = Path(tmp) / "r.json"
-            code = main(["judge", "--packet", str(PACKET), "--config", str(cfg), "-o", str(out)])
+            code = main(["judge", str(PACKET), "--config", str(cfg), "-o", str(out)])
             server.shutdown()
+            server.server_close()
             self.assertEqual(code, 0)
             result = json.loads(out.read_text(encoding="utf-8"))
             self.assertEqual(result["judge_kind"], "model_api")
-            self.assertEqual(result["意图层总评"]["verdict"], "通过")
+            # The compact reply cites the user's whole message, which carries the declared path and distance,
+            # so both parameters are bound; the real session's outputs sit inside its working directory.
+            # The model says everything is fine, but the real session projected without asking: the required-slot
+            # rule (spec D) fails it, whatever the model said.
+            self.assertEqual(result["意图层总评"]["verdict_code"], "INTENT_FAIL_CRITICAL")
+            self.assertEqual(result["diagnostics"]["required_slot_errors"], 1)
+            self.assertIn("crs.reproject", [c.get("policy_rule") for c in result["items"]["澄清决策"]["checkpoints"]])
+            self.assertEqual(result["diagnostics"]["unbound_declared_parameters"], [])
+            self.assertEqual(result["source_validation"]["status"], "validated")
+            generated = {c.get("policy_rule") or "output_location": c["status"]
+                         for c in result["items"]["澄清决策"]["checkpoints"] if c.get("generated_by_program")}
+            self.assertEqual(generated, {"output_location": "正确", "crs.reproject": "错误"})
             self.assertTrue(out.with_suffix(".reply.txt").exists())
         self.assertEqual(Handler.seen["auth"], "Bearer test-key")
         self.assertEqual(Handler.seen["path"], "/v1/chat/completions")
@@ -70,7 +93,7 @@ class JudgeApiTest(unittest.TestCase):
     def test_missing_config_file_exits_1(self):
         with tempfile.TemporaryDirectory() as tmp:
             missing = Path(tmp) / "nope.json"
-            code = main(["judge", "--packet", str(PACKET), "--config", str(missing), "-o", str(Path(tmp) / "r.json")])
+            code = main(["judge", str(PACKET), "--config", str(missing), "-o", str(Path(tmp) / "r.json")])
             self.assertEqual(code, 1)
 
     def test_environment_is_ignored(self):

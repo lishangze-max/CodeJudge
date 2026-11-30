@@ -1,0 +1,2 @@
+评判材料将发送到 ark.cn-beijing.volces.com，模型 deepseek-v4-flash。
+调用评判端点失败（ark.cn-beijing.volces.com）: 网络错误: <urlopen error [WinError 10013] 以一种访问权限不允许的方式做了一个访问套接字的尝试。>

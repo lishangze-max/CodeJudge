@@ -1,0 +1,13 @@
+{
+  "requested_runs": 3,
+  "runs": [
+    {
+      "run": 1,
+      "exit_code": 1
+    }
+  ],
+  "successful_runs": 0,
+  "all_runs_successful": false,
+  "note": "No automatic repair; failures retained. Equal labels do not prove semantic agreement.",
+  "stopped_reason": "端点请求在重试后失败；停止后续请求，不声称获得稳定性证据。"
+}

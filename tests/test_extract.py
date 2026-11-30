@@ -60,8 +60,25 @@ class ExtractTests(unittest.TestCase):
         self.assertEqual(packet["completeness"], "no_assistant")
 
     def test_extract_refuses_an_existing_packet(self) -> None:
-        with self.assertRaises(ValueError):
-            extract_file(FIXTURES / "packets" / "b3404d56-packet.json")
+        import tempfile
+        real = FIXTURES / "packets" / "default_4d73fc92-448c-4489-95e6-d5fd882b45b5.json"
+        with tempfile.TemporaryDirectory() as tmp:
+            packet_path = Path(tmp) / "packet.json"
+            packet_path.write_text(json.dumps(extract_file(real), ensure_ascii=False), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                extract_file(packet_path)
+
+    def test_real_sessions_are_extracted_from_the_product_json(self) -> None:
+        buffer = extract_file(FIXTURES / "packets" / "default_4d73fc92-448c-4489-95e6-d5fd882b45b5.json")
+        self.assertIn("缓冲区分析", buffer["utterance"])
+        self.assertEqual(buffer["structural"]["plan_title"], "上海景点300米缓冲区分析")
+        self.assertTrue(buffer["structural"]["called_run_desktop_script"])
+        self.assertTrue(buffer["structural"]["written_files"])
+        self.assertEqual(buffer["project_dirs_source"], "product_receipt_path")
+        imp = extract_file(FIXTURES / "packets" / "default_6892a5d6-c666-4943-9228-0bfaee2e8d97.json")
+        self.assertIn("单值专题图", imp["utterance"])
+        self.assertEqual(imp["project_dirs"], ["E:\\agentx\\testData"])
+        self.assertIn("E:/agentx/testData/上海市行政区划.udbx", imp["structural"]["paths_looking_like_udbx_output"])
 
     def test_fixture_json_is_valid(self) -> None:
         for path in FIXTURES.rglob("*.json"):

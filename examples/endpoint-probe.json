@@ -1,0 +1,10 @@
+{
+  "model": "deepseek-v4-flash",
+  "host": "ark.cn-beijing.volces.com",
+  "input": "minimal_json",
+  "timeout": 20,
+  "retries": 0,
+  "reply": "{\"ok\":true}",
+  "success": true,
+  "elapsed_seconds": 1.28
+}

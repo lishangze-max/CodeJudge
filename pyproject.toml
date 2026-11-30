@@ -17,4 +17,4 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-agentx_intent_judge = ["prompts/judge-prompt.txt", "scoring.json"]
+agentx_intent_judge = ["prompts/judge-prompt.txt", "scoring.json", "required_slots.json", "intent_score.json"]

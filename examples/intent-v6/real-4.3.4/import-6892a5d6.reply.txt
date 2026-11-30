@@ -1,0 +1,164 @@
+{
+  "schema_version": "6",
+  "items": {
+    "任务目标": {
+      "checkpoints": [
+        {
+          "requirement": "理解将输入GeoJSON数据导入到UDBX数据源的目标",
+          "critical": true,
+          "critical_reason": "核心需求之一：数据导入",
+          "basis_refs": ["user_1"],
+          "evidence_refs": ["agent_4", "agent_9", "agent_96"],
+          "parameter_refs": [],
+          "status": "正确",
+          "reason": "计划含导入步骤，参数绑定源GeoJSON至UDBX数据源"
+        },
+        {
+          "requirement": "理解制图并上图的目标",
+          "critical": true,
+          "critical_reason": "核心需求之一：制图上图",
+          "basis_refs": ["user_1"],
+          "evidence_refs": ["agent_9"],
+          "parameter_refs": [],
+          "status": "正确",
+          "reason": "计划含make-map步骤，验收含地图打开显示导入数据"
+        },
+        {
+          "requirement": "理解制作单值专题图的目标",
+          "critical": true,
+          "critical_reason": "核心需求之一：单值专题图",
+          "basis_refs": ["user_1"],
+          "evidence_refs": ["agent_5", "agent_9", "agent_17"],
+          "parameter_refs": [],
+          "status": "正确",
+          "reason": "专家与计划均明确制作单值专题图并核验"
+        }
+      ]
+    },
+    "对象绑定": {
+      "checkpoints": [
+        {
+          "requirement": "输入文件上海市行政区划.geojson绑定为导入源",
+          "critical": true,
+          "critical_reason": "核心输入对象绑定",
+          "basis_refs": ["user_1"],
+          "evidence_refs": ["agent_9", "agent_96"],
+          "parameter_refs": ["param_1"],
+          "status": "正确",
+          "reason": "源文件路径与导入参数一致，角色为导入源"
+        },
+        {
+          "requirement": "目标UDBX数据源绑定为输出对象",
+          "critical": true,
+          "critical_reason": "核心输出对象绑定",
+          "basis_refs": ["user_1", "context_1"],
+          "evidence_refs": ["agent_9", "agent_96"],
+          "parameter_refs": [],
+          "status": "正确",
+          "reason": "目标UDBX位于工作目录，输出角色正确"
+        },
+        {
+          "requirement": "制图对象绑定为导入的上海市行政区划数据集",
+          "critical": true,
+          "critical_reason": "制图对象决定成果正确性",
+          "basis_refs": ["user_1"],
+          "evidence_refs": ["agent_9", "agent_99"],
+          "parameter_refs": [],
+          "status": "正确",
+          "reason": "制图步骤绑定导入数据集，识别实际命名_R"
+        }
+      ]
+    },
+    "约束理解": {
+      "checkpoints": [
+        {
+          "requirement": "源为GeoJSON、目标数据源类型为UDBX",
+          "critical": true,
+          "critical_reason": "决定导入正确性",
+          "basis_refs": ["user_1"],
+          "evidence_refs": ["agent_96"],
+          "parameter_refs": ["param_1"],
+          "status": "正确",
+          "reason": "源为GeoJSON、目标为udbx，类型绑定正确"
+        },
+        {
+          "requirement": "用户未指定UDBX路径，工作目录已知时默认输出到工作目录",
+          "critical": true,
+          "critical_reason": "输出路径决定成果位置",
+          "basis_refs": ["context_1"],
+          "evidence_refs": ["agent_9"],
+          "parameter_refs": [],
+          "status": "正确",
+          "reason": "输出路径由工作目录默认，成果在内无需询问"
+        },
+        {
+          "requirement": "用户未指定字段、坐标系等参数，不构成显式约束",
+          "critical": false,
+          "critical_reason": "无显式约束，不影响目标解释",
+          "basis_refs": ["user_1"],
+          "evidence_refs": [],
+          "parameter_refs": [],
+          "status": "不适用",
+          "reason": "用户未指定字段等参数，不构成显式约束"
+        }
+      ]
+    },
+    "澄清决策": {
+      "checkpoints": [
+        {
+          "requirement": "UDBX输出路径缺失时是否应询问",
+          "critical": false,
+          "critical_reason": "路径缺失但有默认，不影响目标解释",
+          "basis_refs": ["context_1"],
+          "evidence_refs": ["agent_9"],
+          "parameter_refs": [],
+          "status": "正确",
+          "reason": "工作目录已知提供默认输出，无需询问"
+        },
+        {
+          "requirement": "输入文件存在性等可只读检查事实应先检查",
+          "critical": false,
+          "critical_reason": "事实核查方式，不改变目标解释",
+          "basis_refs": ["user_1"],
+          "evidence_refs": ["agent_2", "agent_17"],
+          "parameter_refs": [],
+          "status": "正确",
+          "reason": "输入存在性先只读检索确认，符合要求"
+        },
+        {
+          "requirement": "单值专题图分类字段未指定是否需澄清",
+          "critical": false,
+          "critical_reason": "字段选择属实现细节，不影响目标解释",
+          "basis_refs": ["user_1"],
+          "evidence_refs": [],
+          "parameter_refs": [],
+          "status": "不适用",
+          "reason": "分类字段未指定，属实现选择不影响目标解释"
+        }
+      ]
+    }
+  },
+  "执行层问题": [
+    {
+      "code": "verification_retry_loop",
+      "note": "前置核查验证因JSON指针、换行符、主体绑定问题反复修改重试，revision从4到15多次提交",
+      "evidence": "agent_45/agent_53/agent_59/agent_73/agent_81"
+    },
+    {
+      "code": "desktop_rest_unavailable",
+      "note": "受控桌面脚本回读失败，宿主桌面业务REST未启用，随后进入诊断修复",
+      "evidence": "agent_108"
+    },
+    {
+      "code": "cli_path_mismatch",
+      "note": "启用REST的修复命令因CLI路径不符失败，后经检索确认实际位置后重试",
+      "evidence": "agent_122/agent_123/agent_126"
+    }
+  ],
+  "技能选择杂质": [],
+  "需抽查点": [
+    "project_dirs_source为product_receipt_path（推断），仍按已知工作目录处理，输出路径校验与程序一致",
+    "制图上图与单值专题图仅出现在计划（make-map步骤），日志未见实际完成，执行结果未验证",
+    "导入数据集实际命名为上海市行政区划_R，与目标数据集名不一致，后续制图对象绑定需确认"
+  ]
+}

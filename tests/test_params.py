@@ -67,18 +67,18 @@ class ReplyTests(unittest.TestCase):
         return json.dumps({"schema_version": "4", "items": items, "意图层总评": {"verdict": "通过"}})
 
     def test_parameters_are_kept_and_consistent(self):
-        result = parse_reply_text(self.reply("通过", "kept"), cli_rubric="must_ask", require_schema=True)
+        result = parse_reply_text(self.reply("通过", "kept"), cli_rubric="must_ask", require_schema=False)
         self.assertEqual(result["items"]["参数沿用"]["parameters"][0]["status"], "kept")
         self.assertEqual(result["需抽查点"], [])
 
     def test_inconsistent_verdict_is_flagged_not_rewritten(self):
-        result = parse_reply_text(self.reply("通过", "changed"), cli_rubric="must_ask", require_schema=True)
+        result = parse_reply_text(self.reply("通过", "changed"), cli_rubric="must_ask", require_schema=False)
         self.assertEqual(result["items"]["参数沿用"]["verdict"], "通过")
         self.assertTrue(any("不一致" in note for note in result["需抽查点"]))
 
     def test_defaulted_is_not_a_valid_status(self):
         with self.assertRaises(ValueError):
-            parse_reply_text(self.reply("通过", "defaulted"), cli_rubric="must_ask", require_schema=True)
+            parse_reply_text(self.reply("通过", "defaulted"), cli_rubric="must_ask", require_schema=False)
 
     def test_v2_item_names_are_still_read(self):
         old = {

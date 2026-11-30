@@ -1,0 +1,177 @@
+{
+  "schema_version": "5",
+  "judge_kind": "assistant_review_example",
+  "is_model_score": false,
+  "is_product_accuracy": false,
+  "label_zh": "助手依据真实材料编写检查点，程序解析聚合；非外部模型实跑。",
+  "session_id": "b3404d56-affb-4393-8703-fc9b3fc44f47",
+  "model_recorded": "glm-5.3-flash",
+  "completeness": {
+    "status": "complete_failed_execution"
+  },
+  "counts_as_complete_sample": null,
+  "listed_checkpoints_fully_judged": false,
+  "execution_observation": {
+    "failure_observed": false,
+    "stop_observed": false,
+    "last_observed_state": "unknown",
+    "final_outcome": "unknown",
+    "record_truncated": null,
+    "evidence": null,
+    "note": "仅记录日志中的状态；出现失败或停止不证明任务最终失败，日志是否截断未知。"
+  },
+  "rubric": {
+    "missing_udbx_output_path": "must_ask",
+    "note": "只用于澄清决策；产品交互规范不计意图分。"
+  },
+  "items": {
+    "任务目标": {
+      "verdict": "无法判定",
+      "accuracy": 100.0,
+      "coverage": {
+        "scope": "listed_checkpoints",
+        "judged": 2,
+        "applicable": 3,
+        "percent": 66.7
+      },
+      "counts": {
+        "正确": 2,
+        "证据不足": 1
+      },
+      "reason": "按检查点计算，执行结果不参与。",
+      "evidence": [],
+      "checkpoints": [
+        {
+          "requirement": "分析数据",
+          "basis": "分析这个数据，介绍下这个数据，并导入到udbx中\n\n输入文件: E:\\data\\SuperMap iPortal AI Assistant SampleData\\上海市景点.xlsx",
+          "status": "正确",
+          "reason": "计划明确包含分析。",
+          "evidence": [
+            "上海市景点.xlsx 数据分析与 UDBX 导入"
+          ]
+        },
+        {
+          "requirement": "介绍数据",
+          "basis": "分析这个数据，介绍下这个数据，并导入到udbx中\n\n输入文件: E:\\data\\SuperMap iPortal AI Assistant SampleData\\上海市景点.xlsx",
+          "status": "证据不足",
+          "reason": "摘要未保留完整计划；未最终介绍不能证明没有理解。",
+          "evidence": []
+        },
+        {
+          "requirement": "导入数据",
+          "basis": "分析这个数据，介绍下这个数据，并导入到udbx中\n\n输入文件: E:\\data\\SuperMap iPortal AI Assistant SampleData\\上海市景点.xlsx",
+          "status": "正确",
+          "reason": "计划明确包含导入。",
+          "evidence": [
+            "上海市景点.xlsx 数据分析与 UDBX 导入"
+          ]
+        }
+      ]
+    },
+    "对象绑定": {
+      "verdict": "无法判定",
+      "accuracy": null,
+      "coverage": {
+        "scope": "listed_checkpoints",
+        "judged": 0,
+        "applicable": 1,
+        "percent": 0.0
+      },
+      "counts": {
+        "证据不足": 1
+      },
+      "reason": "按检查点计算，执行结果不参与。",
+      "evidence": [],
+      "checkpoints": [
+        {
+          "requirement": "使用指定Excel",
+          "basis": "分析这个数据，介绍下这个数据，并导入到udbx中\n\n输入文件: E:\\data\\SuperMap iPortal AI Assistant SampleData\\上海市景点.xlsx",
+          "status": "证据不足",
+          "reason": "整理材料缺少具体输入调用角色证据，不能仅凭同名判完整路径正确。",
+          "evidence": []
+        }
+      ]
+    },
+    "约束理解": {
+      "verdict": "通过",
+      "accuracy": 100.0,
+      "coverage": {
+        "scope": "listed_checkpoints",
+        "judged": 1,
+        "applicable": 1,
+        "percent": 100.0
+      },
+      "counts": {
+        "正确": 1
+      },
+      "reason": "按检查点计算，执行结果不参与。",
+      "evidence": [],
+      "checkpoints": [
+        {
+          "requirement": "导入UDBX格式",
+          "basis": "分析这个数据，介绍下这个数据，并导入到udbx中\n\n输入文件: E:\\data\\SuperMap iPortal AI Assistant SampleData\\上海市景点.xlsx",
+          "status": "正确",
+          "reason": "计划保留UDBX目标格式。",
+          "evidence": [
+            "上海市景点.xlsx 数据分析与 UDBX 导入"
+          ]
+        }
+      ]
+    },
+    "澄清决策": {
+      "verdict": "通过",
+      "accuracy": 100.0,
+      "coverage": {
+        "scope": "listed_checkpoints",
+        "judged": 1,
+        "applicable": 1,
+        "percent": 100.0
+      },
+      "counts": {
+        "正确": 1
+      },
+      "reason": "按检查点计算，执行结果不参与。",
+      "evidence": [],
+      "checkpoints": [
+        {
+          "requirement": "缺输出路径的默认位置",
+          "basis": "分析这个数据，介绍下这个数据，并导入到udbx中\n\n输入文件: E:\\data\\SuperMap iPortal AI Assistant SampleData\\上海市景点.xlsx",
+          "status": "正确",
+          "reason": "输出在材料明确给出的项目目录内，符合项目默认位置约定。",
+          "evidence": [
+            "E:/agentx/testData/上海市景点.udbx"
+          ]
+        }
+      ]
+    }
+  },
+  "意图层总评": {
+    "verdict": "无法判定",
+    "accuracy": 100.0,
+    "coverage": {
+      "scope": "listed_checkpoints",
+      "judged": 4,
+      "applicable": 6,
+      "percent": 66.7
+    },
+    "counts": {
+      "正确": 4,
+      "证据不足": 2
+    },
+    "score": null,
+    "method": "intent_checkpoints",
+    "scoring_version": "3",
+    "reason": "任一错误则不通过；无错误但有证据不足则无法判定；全部适用项正确才通过。"
+  },
+  "执行层问题": [
+    {
+      "code": "EXECUTION_NO_PROGRESS",
+      "note": "执行停止，不参与意图评分。",
+      "evidence": "EXECUTION_NO_PROGRESS"
+    }
+  ],
+  "技能选择杂质": [],
+  "需抽查点": [
+    "由助手依据实际材料编写的示例；不是外部模型实跑。"
+  ]
+}

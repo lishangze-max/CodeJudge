@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-FOLLOW_UP_SENTENCE = "请按提示词评审下面评判材料，只输出四项判定、意图层总评、执行层问题、技能选择杂质、不确定需抽查的点。"
+FOLLOW_UP_SENTENCE = "请按提示词评审下面评判材料，按 schema v6 输出任务目标、对象绑定、约束理解、澄清决策的检查点，以及执行层问题、技能选择杂质、需抽查点。"
 
 PROMPT_PATH = Path(__file__).resolve().parent / "prompts" / "judge-prompt.txt"
 

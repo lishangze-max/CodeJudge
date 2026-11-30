@@ -1,0 +1,19 @@
+{
+  "runs": [
+    {
+      "run": 1,
+      "exit_code": 1
+    },
+    {
+      "run": 2,
+      "exit_code": 1
+    },
+    {
+      "run": 3,
+      "exit_code": 1
+    }
+  ],
+  "successful_runs": 0,
+  "all_runs_successful": false,
+  "note": "No automatic repair; failures retained. Equal labels do not prove semantic agreement."
+}

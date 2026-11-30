@@ -1,0 +1,133 @@
+{
+  "input_bytes": 46039,
+  "max_input_bytes": 2000000,
+  "truncated": false,
+  "upstream_truncation": "unknown",
+  "messages_sha256": "1bc8ef19aafa2f382e0ec772b5f9b5eb92cb1f1b8914fcfe54abc7ab8e66b9ea",
+  "prompt_sha256": "748f5d26c16e6423c1bcf94b9776e28e2718d97ccd6dd280f0dc5f99b20b096d",
+  "evaluated_model": "glm-5.3-flash",
+  "judge_model": "deepseek-v4-flash",
+  "model_relation": "unconfirmed",
+  "note": "字节上限不是模型token上下文保证；系列判断为名称启发式，不能证明模型独立。",
+  "estimated_input_tokens": 22524,
+  "max_input_tokens": 32000,
+  "token_estimator": "ascii_half_nonascii_two_v1",
+  "effective_timeout": 175,
+  "independent_declared": null,
+  "independence_verified": false,
+  "view_audit": {
+    "source_packet_sha256": "10267c8224ad05164ab6dfb02e74f42ada43941c25aa47daa1463ba4f5a08734",
+    "source_packet_bytes": 192268,
+    "projection_applied": true,
+    "truncated": false,
+    "omitted_fields": [
+      {
+        "path": "agent_9.execution_description",
+        "bytes": 91
+      },
+      {
+        "path": "agent_11.content",
+        "bytes": 7892
+      },
+      {
+        "path": "agent_12.content",
+        "bytes": 542
+      },
+      {
+        "path": "agent_13.execution_description",
+        "bytes": 181
+      },
+      {
+        "path": "agent_15.content",
+        "bytes": 3552
+      },
+      {
+        "path": "agent_16.content",
+        "bytes": 462
+      },
+      {
+        "path": "agent_17.execution_description",
+        "bytes": 124
+      },
+      {
+        "path": "agent_21.content",
+        "bytes": 11857
+      },
+      {
+        "path": "agent_22.content",
+        "bytes": 547
+      },
+      {
+        "path": "agent_23.execution_description",
+        "bytes": 153
+      },
+      {
+        "path": "agent_31.content",
+        "bytes": 12669
+      },
+      {
+        "path": "agent_32.content",
+        "bytes": 693
+      },
+      {
+        "path": "agent_33.execution_description",
+        "bytes": 191
+      },
+      {
+        "path": "agent_35.content",
+        "bytes": 15694
+      },
+      {
+        "path": "agent_37.repairPlan",
+        "bytes": 27016
+      },
+      {
+        "path": "agent_39.repairPlan",
+        "bytes": 27016
+      },
+      {
+        "path": "agent_43.content",
+        "bytes": 15791
+      },
+      {
+        "path": "agent_43.execution_recovery",
+        "bytes": 2656
+      },
+      {
+        "path": "agent_45.content",
+        "bytes": 15791
+      },
+      {
+        "path": "agent_45.execution_recovery",
+        "bytes": 2722
+      },
+      {
+        "path": "agent_47.content",
+        "bytes": 699
+      },
+      {
+        "path": "agent_48.execution_description",
+        "bytes": 212
+      },
+      {
+        "path": "agent_50.execution_recovery",
+        "bytes": 1745
+      },
+      {
+        "path": "agent_50.new_text",
+        "bytes": 1251
+      },
+      {
+        "path": "agent_50.old_text",
+        "bytes": 1275
+      },
+      {
+        "path": "agent_52.execution_description",
+        "bytes": 181
+      }
+    ],
+    "note": "正文仅保留一次；删除脚本/恢复动作正文，不按字符截断。仅存在于被排除内容的行为不可据此判遗漏或正确。"
+  },
+  "temperature": 0.0,
+  "endpoint_host": "ark.cn-beijing.volces.com"
+}

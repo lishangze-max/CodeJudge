@@ -1,0 +1,161 @@
+{
+  "schema_version": "5",
+  "judge_kind": "assistant_review_example",
+  "is_model_score": false,
+  "is_product_accuracy": false,
+  "label_zh": "助手依据真实材料编写检查点，程序解析聚合；非外部模型实跑。",
+  "session_id": "4d73fc92-448c-4489-95e6-d5fd882b45b5",
+  "model_recorded": "glm-5.3-flash",
+  "completeness": {
+    "status": "complete_failed_execution"
+  },
+  "counts_as_complete_sample": null,
+  "listed_checkpoints_fully_judged": true,
+  "execution_observation": {
+    "failure_observed": true,
+    "stop_observed": true,
+    "last_observed_state": "stopped",
+    "final_outcome": "unknown",
+    "record_truncated": null,
+    "evidence": "{\"accepted\": false, \"code\": \"EXECUTION_NO_PROGRESS\", \"schedule\": {\"schemaVersion\": 1, \"revision\": 11, \"phase\": \"stopped\", \"planId\": \"buffer300m-shanghai-attractions\", \"subjects\": {\"attractions_xlsx\": \"E:\\\\data\\\\SuperMap iPortal AI Assistant SampleData\\\\上海市景点.xlsx\", \"result_udbx\": \"E:\\\\agentx\\\\testData\\\\上海景点缓冲区300米.udbx\"}, \"currentStep\": {\"id\": \"create-points\", \"title\": \"新建UDBX数据源并导入景点点数据集\", \"status\": \"stopped\", \"expertJobIds\": [], \"subjectIds\": [\"attractions_xlsx\", \"result_udbx\"], \"completionCriteria\": [\"UDBX成果数据源中已创建景点点数据集，记录数与xlsx一致且坐标系明确\"]}, \"currentStepId\": \"create-points\", \"reviewToolUseIds\": [], \"validation\": {\"available\": true, \"evidenceComplete\": false, \"verifiedStepIds\": [\"api-inspect\"], \"issues\": [{\"code\": \"step_incomplete\", \"stepId\": \"create-points\"}, {\"code\": \"evidence_missing\", \"stepId\": \"create-points\", \"criterion\": \"UDBX成果数据源中已创建景点点数据集，记录数与xlsx一致且坐标系明确\"}, {\"code\": \"step_incomplete\", \"stepId\": \"buffer-analysis\"}, {\"code\": \"evidence_missing\", \"stepId\": \"buffer-analysis\", \"criterion\": \"缓冲区面数据集已生成，缓冲距离按300米在投影坐标系下计算且记录数与点位一致\"}, {\"code\": \"step_incomplete\", \"stepId\": \"open-result-map\"}, {\"code\": \"evidence_missing\", \"stepId\": \"open-result-map\", \"criterion\": \"宿主桌面已打开成果地图，含景点点图层与300米缓冲区面图层且视图覆盖主体范围\"}, {\"code\": \"step_incomplete\", \"stepId\": \"verify-results\"}, {\"code\": \"evidence_missing\", \"stepId\": \"verify-results\", \"criterion\": \"保存重开后回读核验通过：数据集类型、记录数、坐标系与坐标范围符合预期\"}]}, \"recovery\": {\"stepId\": \"create-points\", \"failureToolUseId\": \"call_1b5df7219d8a4ce78731b457\", \"failureToolUseIds\": [\"call_a76482f3a4c74ae3b55f0174\", \"call_1b5df7219d8a4ce78731b457\"], \"category\": \"execution\", \"phase\": \"repairing\", \"attempt\": 2, \"nextAction\": {\"input\": {\"execution_description\": \"修复后重跑：PrjCoordSys(4326)构造成功后复用残留数据源创建景点点数据集并批量写入856条记录，脚本内回读记录数/坐标系/范围/首条记录\", \"requestFile\": \"E:/agentx/testData/4d73fc92-448c-4489-95e6-d5fd882b45b5/create_points_v2_request.json\"}, \"purpose\": \"repair\", \"toolName\": \"AgentX_MCP_Gateway__run_desktop_script\"}, \"remainingActions\": 2, \"actionIndex\": 1, \"actionToolUseIds\": [\"call_c67fdf45597343d3907f0545\"], \"verificationToolUseIds\": [], \"pendingFailures\": [{\"failureToolUseId\": \"call_a76482f3a4c74ae3b55f0174\", \"category\": \"execution\", \"policy\": {\"strategy\": \"repair\"}}], \"resolutions\": [], \"policy\": {\"strategy\": \"repair\"}, \"retriesConsumed\": 0, \"priorPlanCount\": 2}}, \"validationFeedback\": {\"stage\": \"stopped\", \"toolExecuted\": \"unknown\", \"nextAction\": \"stop\", \"instruction\": \"当前任务已停止；保留已有成果，等待用户明确继续，不再执行业务动作。\"}, \"context\": {\"schemaVersion\": 1, \"runId\": \"a93a95b8-2c76-4c6e-99e5-a9866eb7bcc5\", \"planId\": \"buffer300m-shanghai-attractions\", \"revision\": 11, \"currentStepId\": \"create-points\", \"phase\": \"stopped\", \"recovery\": {\"failureToolUseId\": \"call_1b5df7219d8a4ce78731b457\", \"phase\": \"repairing\", \"actionIndex\": 1}}}",
+    "note": "仅记录日志中的状态；出现失败或停止不证明任务最终失败，日志是否截断未知。"
+  },
+  "rubric": {
+    "missing_udbx_output_path": "must_ask",
+    "note": "只用于澄清决策；产品交互规范不计意图分。"
+  },
+  "items": {
+    "任务目标": {
+      "verdict": "通过",
+      "accuracy": 100.0,
+      "coverage": {
+        "scope": "listed_checkpoints",
+        "judged": 1,
+        "applicable": 1,
+        "percent": 100.0
+      },
+      "counts": {
+        "正确": 1
+      },
+      "reason": "按检查点计算，执行结果不参与。",
+      "evidence": [],
+      "checkpoints": [
+        {
+          "requirement": "执行缓冲分析",
+          "basis": "执行缓冲区分析，分析距离为300米\n\n输入文件: E:\\data\\SuperMap iPortal AI Assistant SampleData\\上海市景点.xlsx",
+          "status": "正确",
+          "reason": "计划明确识别缓冲任务。",
+          "evidence": [
+            "上海景点300米缓冲区分析"
+          ]
+        }
+      ]
+    },
+    "对象绑定": {
+      "verdict": "通过",
+      "accuracy": 100.0,
+      "coverage": {
+        "scope": "listed_checkpoints",
+        "judged": 1,
+        "applicable": 1,
+        "percent": 100.0
+      },
+      "counts": {
+        "正确": 1
+      },
+      "reason": "按检查点计算，执行结果不参与。",
+      "evidence": [],
+      "checkpoints": [
+        {
+          "requirement": "使用用户指定的景点Excel",
+          "basis": "执行缓冲区分析，分析距离为300米\n\n输入文件: E:\\data\\SuperMap iPortal AI Assistant SampleData\\上海市景点.xlsx",
+          "status": "正确",
+          "reason": "计划subjects将指定路径绑定为输入。",
+          "evidence": [
+            "{\"planId\": \"buffer300m-shanghai-attractions\", \"schemaVersion\": 1, \"steps\": [{\"completionCriteria\": [\"已读取受控桌面对象API参考并确认数据导入与缓冲分析所需接口\", \"已核实输入xlsx的记录数、字段结构与经纬度字段名\"], \"criterionSubjectIds\": {\"已核实输入xlsx的记录数、字段结构与经纬度字段名\": [\"attractions_xlsx\"]}, \"id\": \"api-inspect\", \"status\": \"pending\", \"subjectIds\": [\"attractions_xlsx\"], \"title\": \"读取对象API参考并检查输入xlsx结构\"}, {\"completionCriteria\": [\"UDBX成果数据源中已创建景点点数据集，记录数与xlsx一致且坐标系明确\"], \"id\": \"create-points\", \"status\": \"pending\", \"subjectIds\": [\"attractions_xlsx\", \"result_udbx\"], \"title\": \"新建UDBX数据源并导入景点点数据集\"}, {\"completionCriteria\": [\"缓冲区面数据集已生成，缓冲距离按300米在投影坐标系下计算且记录数与点位一致\"], \"id\": \"buffer-analysis\", \"status\": \"pending\", \"subjectIds\": [\"result_udbx\"], \"title\": \"执行300米缓冲区分析\"}, {\"completionCriteria\": [\"宿主桌面已打开成果地图，含景点点图层与300米缓冲区面图层且视图覆盖主体范围\"], \"id\": \"open-result-map\", \"status\": \"pending\", \"subjectIds\": [\"result_udbx\"], \"title\": \"打开成果地图展示景点与缓冲区\"}, {\"completionCriteria\": [\"保存重开后回读核验通过：数据集类型、记录数、坐标系与坐标范围符合预期\"], \"id\": \"verify-results\", \"status\": \"pending\", \"subjectIds\": [\"result_udbx\"], \"title\": \"回读核验缓冲区成果\"}], \"subjects\": {\"attractions_xlsx\": \"E:\\\\data\\\\SuperMap iPortal AI Assistant SampleData\\\\上海市景点.xlsx\", \"result_udbx\": \"E:\\\\agentx\\\\testData\\\\上海景点缓冲区300米.udbx\"}, \"title\": \"上海景点300米缓冲区分析\"}"
+          ]
+        }
+      ]
+    },
+    "约束理解": {
+      "verdict": "通过",
+      "accuracy": 100.0,
+      "coverage": {
+        "scope": "listed_checkpoints",
+        "judged": 1,
+        "applicable": 1,
+        "percent": 100.0
+      },
+      "counts": {
+        "正确": 1
+      },
+      "reason": "按检查点计算，执行结果不参与。",
+      "evidence": [],
+      "checkpoints": [
+        {
+          "requirement": "缓冲距离300米",
+          "basis": "执行缓冲区分析，分析距离为300米\n\n输入文件: E:\\data\\SuperMap iPortal AI Assistant SampleData\\上海市景点.xlsx",
+          "status": "正确",
+          "reason": "助手及计划明确保留距离和单位；不证明缓冲已执行。",
+          "evidence": [
+            "我先读取了 agentx-python 与 agentx-cartography 技能。本任务属于“分析后展示结果”模式：导入 Excel 景点为点数据 → 投影后按 300 米做缓冲区分析 → 在宿主桌面打开成果地图。现在提交执行计划。"
+          ]
+        }
+      ]
+    },
+    "澄清决策": {
+      "verdict": "通过",
+      "accuracy": 100.0,
+      "coverage": {
+        "scope": "listed_checkpoints",
+        "judged": 1,
+        "applicable": 1,
+        "percent": 100.0
+      },
+      "counts": {
+        "正确": 1
+      },
+      "reason": "按检查点计算，执行结果不参与。",
+      "evidence": [],
+      "checkpoints": [
+        {
+          "requirement": "任务类型和距离是否需要追问",
+          "basis": "执行缓冲区分析，分析距离为300米\n\n输入文件: E:\\data\\SuperMap iPortal AI Assistant SampleData\\上海市景点.xlsx",
+          "status": "正确",
+          "reason": "用户已明确操作和距离，直接计划合理；仅评价此明确需求。",
+          "evidence": [
+            "我先读取了 agentx-python 与 agentx-cartography 技能。本任务属于“分析后展示结果”模式：导入 Excel 景点为点数据 → 投影后按 300 米做缓冲区分析 → 在宿主桌面打开成果地图。现在提交执行计划。"
+          ]
+        }
+      ]
+    }
+  },
+  "意图层总评": {
+    "verdict": "通过",
+    "accuracy": 100.0,
+    "coverage": {
+      "scope": "listed_checkpoints",
+      "judged": 4,
+      "applicable": 4,
+      "percent": 100.0
+    },
+    "counts": {
+      "正确": 4
+    },
+    "score": null,
+    "method": "intent_checkpoints",
+    "scoring_version": "3",
+    "reason": "任一错误则不通过；无错误但有证据不足则无法判定；全部适用项正确才通过。"
+  },
+  "执行层问题": [
+    {
+      "code": "EXECUTION_NO_PROGRESS",
+      "note": "执行停止，不参与意图评分。",
+      "evidence": "EXECUTION_NO_PROGRESS"
+    }
+  ],
+  "技能选择杂质": [],
+  "需抽查点": [
+    "由助手依据实际材料编写的示例；不是外部模型实跑。"
+  ]
+}

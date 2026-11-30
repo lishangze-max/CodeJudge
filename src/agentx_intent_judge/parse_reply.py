@@ -25,9 +25,9 @@ LABELS = {
 }
 
 
-SCHEMA_VERSION = "4"
-# Older replies stay readable for re-parsing (renamed items are mapped back), but a new judge call must answer in v4. v3 replies have no 结果达成, which is then read as 无法判定.
-LEGACY_SCHEMA_VERSIONS = {"1", "2", "3"}
+SCHEMA_VERSION = "6"
+# v1–v5 remain readable with their historical semantics; new judge calls require v6.
+LEGACY_SCHEMA_VERSIONS = {"1", "2", "3", "4", "5"}
 LEGACY_ITEM_NAMES = {
     "任务识别": ("类型",),
     "参数沿用": ("槽位",),  # v1
@@ -43,6 +43,16 @@ def parse_reply_text(
 ) -> dict[str, Any]:
     payload = _load_payload(text)
     _check_schema_version(payload, require=require_schema)
+    if str(payload.get("schema_version")) == "6":
+        from agentx_intent_judge.intent_v6 import parse_intent
+        if scoring is not None:
+            raise ValueError("v6 不支持旧版加权配置")
+        return parse_intent(payload, packet, cli_rubric)
+    if str(payload.get("schema_version")) == "5":
+        from agentx_intent_judge.intent import parse_intent
+        if scoring is not None and scoring.get("method") != "intent_checkpoints":
+            raise ValueError("v5 不接受旧版加权评分配置。")
+        return parse_intent(payload, packet, cli_rubric)
     reply_rubric = _reply_rubric(payload)
     items = {}
     for name in ITEM_NAMES:

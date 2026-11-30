@@ -1,0 +1,18 @@
+{
+  "runs": [
+    {
+      "run": 1,
+      "exit_code": 1
+    },
+    {
+      "run": 2,
+      "exit_code": null,
+      "status": "interrupted_after_run1_timeout"
+    }
+  ],
+  "successful_runs": 0,
+  "all_runs_successful": false,
+  "note": "No automatic repair; failures retained. Equal labels do not prove semantic agreement.",
+  "requested_runs": 3,
+  "stopped_reason": "第一次请求重试后读取超时；第二次请求由助手中止，第三次未发起，未取得模型回复。"
+}

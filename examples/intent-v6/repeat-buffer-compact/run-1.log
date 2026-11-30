@@ -1,0 +1,2 @@
+评判材料将发送到 ark.cn-beijing.volces.com，模型 deepseek-v4-flash。
+调用评判端点失败（ark.cn-beijing.volces.com）: 网络错误: The read operation timed out

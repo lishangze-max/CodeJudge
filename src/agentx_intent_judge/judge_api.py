@@ -20,7 +20,7 @@ from agentx_intent_judge.prompt import FOLLOW_UP_SENTENCE, render_prompt
 
 DEFAULT_CONFIG_PATH = Path("judge.config.json")
 REQUIRED_KEYS = ("base_url", "api_key", "model")
-CONFIG_KEYS = (*REQUIRED_KEYS, "timeout", "retries", "temperature")
+CONFIG_KEYS = (*REQUIRED_KEYS, "timeout", "retries", "temperature", "max_input_bytes", "max_input_tokens", "max_timeout", "independent", "max_tokens", "extra_body")
 FORBIDDEN_JUDGE_MODELS = ("glm-5.3-flash",)
 
 
@@ -32,6 +32,12 @@ class JudgeConfig:
     timeout: float = 120.0
     retries: int = 2
     temperature: float = 0.0
+    max_input_bytes: int = 2_000_000
+    max_input_tokens: int = 32_000
+    max_timeout: float = 300.0
+    independent: bool | None = None
+    max_tokens: int | None = None
+    extra_body: dict | None = None
 
     @property
     def host(self) -> str:
@@ -66,6 +72,18 @@ def load_config(path: Path | None = None) -> JudgeConfig:
     name = str(data["model"]).strip()
     if any(bad in name.lower().replace("\u200b", "") for bad in FORBIDDEN_JUDGE_MODELS):
         raise ValueError(f"不要用 {name} 当评判模型，它是样本会话里被评的模型。")
+    if data.get("independent") is not None and type(data["independent"]) is not bool:
+        raise ValueError("independent 必须为布尔值")
+    for field in ("max_input_bytes", "max_input_tokens", "max_tokens"):
+        if field in data and (type(data[field]) is not int or data[field] <= 0):
+            raise ValueError(f"{field} 必须为正整数")
+    extra = data.get("extra_body")
+    if extra is not None:
+        if not isinstance(extra, dict):
+            raise ValueError("extra_body 必须是 JSON 对象")
+        clash = sorted({"model", "messages", "temperature", "max_tokens"} & set(extra))
+        if clash:
+            raise ValueError(f"extra_body 不能覆盖 {'、'.join(clash)}")
     return JudgeConfig(
         base_url=str(data["base_url"]).strip(),
         api_key=str(data["api_key"]).strip(),
@@ -73,15 +91,23 @@ def load_config(path: Path | None = None) -> JudgeConfig:
         timeout=float(data.get("timeout", 120.0)),
         retries=int(data.get("retries", 2)),
         temperature=float(data.get("temperature", 0.0)),
+        max_input_bytes=data.get("max_input_bytes", 2_000_000),
+        max_input_tokens=data.get("max_input_tokens", 32_000),
+        max_timeout=float(data.get("max_timeout", 300)),
+        independent=data.get("independent"),
+        max_tokens=data.get("max_tokens"),
+        extra_body=extra,
     )
 
 
 def build_messages(packet: dict[str, Any], *, missing_udbx_output_path: str) -> list[dict[str, str]]:
-    pasted = copy.deepcopy(packet)
+    from agentx_intent_judge.intent_view import build_intent_view
+    pasted = build_intent_view(packet)
     flags = dict(pasted.get("rubric_flags") or {})
     flags["missing_udbx_output_path"] = missing_udbx_output_path
     pasted["rubric_flags"] = flags
-    packet_text = json.dumps(pasted, ensure_ascii=False, indent=2)
+    # Compact separators: indentation is pure token overhead for the model. The saved .view.json stays indented.
+    packet_text = json.dumps(pasted, ensure_ascii=False, separators=(",", ":"))
     # Output format lives in judge-prompt.txt so the paste path and the API path match.
     user = f"{FOLLOW_UP_SENTENCE}\n\n{packet_text}\n"
     return [
@@ -91,20 +117,27 @@ def build_messages(packet: dict[str, Any], *, missing_udbx_output_path: str) -> 
 
 
 def call_judge(config: JudgeConfig, messages: list[dict[str, str]]) -> str:
-    body = json.dumps(
-        {"model": config.model, "messages": messages, "temperature": config.temperature},
-        ensure_ascii=False,
-    ).encode("utf-8")
+    request_body = {"model": config.model, "messages": messages, "temperature": config.temperature}
+    if config.max_tokens:
+        request_body["max_tokens"] = config.max_tokens
+    # Vendor-specific switches (for example a reasoning toggle) are passed through as the user wrote them.
+    request_body.update(config.extra_body or {})
+    body = json.dumps(request_body, ensure_ascii=False).encode("utf-8")
     request = urllib.request.Request(
         config.url,
         data=body,
         method="POST",
         headers={"Content-Type": "application/json", "Authorization": f"Bearer {config.api_key}"},
     )
+    from agentx_intent_judge.audit import token_estimate, effective_timeout
+    estimate = token_estimate("".join(m["content"] for m in messages))
+    if estimate > config.max_input_tokens:
+        raise ValueError(f"估算token {estimate} 超过 max_input_tokens={config.max_input_tokens}；未发送。")
+    timeout = effective_timeout(config.timeout, estimate, config.max_timeout)
     last_error = "未知错误"
     for attempt in range(config.retries + 1):
         try:
-            with urllib.request.urlopen(request, timeout=config.timeout) as response:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
                 payload = json.loads(response.read().decode("utf-8"))
             return _extract_text(payload)
         except urllib.error.HTTPError as exc:

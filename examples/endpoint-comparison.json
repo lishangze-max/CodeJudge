@@ -1,0 +1,14 @@
+[
+  {
+    "case": "simple",
+    "success": true,
+    "reply": "{\"任务类型\":\"缓冲区分析\",\"距离\":\"300米\"}",
+    "seconds": 1.94
+  },
+  {
+    "case": "full",
+    "success": false,
+    "error": "调用评判端点失败（ark.cn-beijing.volces.com）: 网络错误: The read operation timed out",
+    "seconds": 20.1
+  }
+]

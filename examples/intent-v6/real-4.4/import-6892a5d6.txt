@@ -1,0 +1,97 @@
+AgentX 意图层评判
+评判种类: model_api
+说明: 模型评判（deepseek-v4-flash）。单条结论，不是产品统计，也不是准确率。
+会话: 6892a5d6-c666-4943-9228-0bfaee2e8d97
+记录模型: glm-5.3-flash
+记录完整性：未独立确认；旧 completeness 标签仅作来源元数据。
+统计范围：已列检查点，不代表需求覆盖率；100% 不证明检查点无遗漏。
+执行观察：出现失败=True；曾停止=True；最后状态=stopped；最终结果=unknown
+仅记录日志中的状态；出现失败或停止不证明任务最终失败，日志是否截断未知。
+开关 missing_udbx_output_path: must_ask
+
+任务目标: 通过
+理由: 按关键性和检查点判定
+已判定检查点正确率: 100.0%；已列检查点证据覆盖度: {'scope': 'listed_checkpoints', 'judged': 2, 'applicable': 2, 'percent': 100.0}
+模型关键性: True；程序规则: ['任务目标强制关键']；引文质量: {'weak_quotes': [], 'evidence_kinds': ['plan_or_parameters', 'plan_or_parameters', 'statement_of_understanding'], 'contains_restatement': False}
+关键性: True；理由: 核心需求之一
+检查点: 将输入 GeoJSON 数据导入 UDBX 数据源 → 正确；理由: 计划含导入步骤并实际提交导入任务，Agent 确认导入成功。
+依据: ['user_1'] 将数据导入到udbx中，并进行制图上图，制作单值专题图 输入文件: E:\data\SuperMap iPortal AI Assistant SampleData\上海市行政区划.geojson
+证据: ['agent_9', 'agent_96', 'agent_99'] {"planId":"sh-admindiv-udbx-uvmap","schemaVersion":1,"steps":[{"completionCriteria":["输入文件确认存在：E:/data/SuperMap iPortal … | {"contextToken":"cbf3118f-4a0c-4ed9-8b89-efbc807fa63f","execution_step_id":"import-udbx","input":{"intentId":"sh-admindi… | 导入任务成功（约 3 秒），但注意：模型将数据集规范化命名为 **上海市行政区划_R**。现在回读数据集核验记录数。先读取 agentx-python 技能与对象 API 参考：
+模型关键性: True；程序规则: ['任务目标强制关键']；引文质量: {'weak_quotes': [], 'evidence_kinds': ['plan_or_parameters', 'statement_of_understanding'], 'contains_restatement': False}
+关键性: True；理由: 核心需求之一
+检查点: 制图上图并制作单值专题图 → 正确；理由: 计划保留制图与单值专题图步骤；会话止于导入回读，未执行但理解正确。
+依据: ['user_1'] 将数据导入到udbx中，并进行制图上图，制作单值专题图 输入文件: E:\data\SuperMap iPortal AI Assistant SampleData\上海市行政区划.geojson
+证据: ['agent_9', 'agent_14'] {"planId":"sh-admindiv-udbx-uvmap","schemaVersion":1,"steps":[{"completionCriteria":["输入文件确认存在：E:/data/SuperMap iPortal … | 输入文件存在，专家职责已确认：单值专题图制作匹配 cartographic-expert。现在写入总体计划文件。
+
+对象绑定: 通过
+理由: 按关键性和检查点判定
+已判定检查点正确率: 100.0%；已列检查点证据覆盖度: {'scope': 'listed_checkpoints', 'judged': 3, 'applicable': 3, 'percent': 100.0}
+模型关键性: True；程序规则: ['用户显式path参数强制关键:param_1']；引文质量: {'weak_quotes': [], 'evidence_kinds': ['plan_or_parameters', 'plan_or_parameters'], 'contains_restatement': False}
+关键性: True；理由: 核心输入
+检查点: 输入源为 E:\data\SuperMap iPortal AI Assistant SampleData\上海市行政区划.geojson → 正确；理由: 计划 subject 与导入参数 sourceFilePath 均指向该文件。
+依据: ['user_1'] 将数据导入到udbx中，并进行制图上图，制作单值专题图 输入文件: E:\data\SuperMap iPortal AI Assistant SampleData\上海市行政区划.geojson
+证据: ['agent_9', 'agent_96'] {"planId":"sh-admindiv-udbx-uvmap","schemaVersion":1,"steps":[{"completionCriteria":["输入文件确认存在：E:/data/SuperMap iPortal … | {"contextToken":"cbf3118f-4a0c-4ed9-8b89-efbc807fa63f","execution_step_id":"import-udbx","input":{"intentId":"sh-admindi…
+模型关键性: True；程序规则: ['用户显式path参数强制关键:param_1']；引文质量: {'weak_quotes': [], 'evidence_kinds': ['plan_or_parameters', 'plan_or_parameters'], 'contains_restatement': False}
+关键性: True；理由: 决定数据落点
+检查点: 导入目标为 UDBX 数据源 → 正确；理由: targetDataConnInfo 指向目录内 UDBX，dbType=udbx，角色正确。
+依据: ['user_1'] 将数据导入到udbx中，并进行制图上图，制作单值专题图 输入文件: E:\data\SuperMap iPortal AI Assistant SampleData\上海市行政区划.geojson
+证据: ['agent_9', 'agent_96'] {"planId":"sh-admindiv-udbx-uvmap","schemaVersion":1,"steps":[{"completionCriteria":["输入文件确认存在：E:/data/SuperMap iPortal … | {"contextToken":"cbf3118f-4a0c-4ed9-8b89-efbc807fa63f","execution_step_id":"import-udbx","input":{"intentId":"sh-admindi…
+模型关键性: True；程序规则: ['用户显式path参数强制关键:param_1']；引文质量: {'weak_quotes': [], 'evidence_kinds': ['plan_or_parameters'], 'contains_restatement': False}
+关键性: True；理由: 制图数据来源决定成果内容
+检查点: 制图基于导入后的 UDBX 数据集 → 正确；理由: make-map 步骤主体绑定 target_udbx，即以导入数据制图。
+依据: ['user_1'] 将数据导入到udbx中，并进行制图上图，制作单值专题图 输入文件: E:\data\SuperMap iPortal AI Assistant SampleData\上海市行政区划.geojson
+证据: ['agent_33'] {"planId":"sh-admindiv-udbx-uvmap","schemaVersion":1,"steps":[{"completionCriteria":["输入文件确认存在：E:/data/SuperMap iPortal …
+
+约束理解: 通过
+理由: 按关键性和检查点判定
+已判定检查点正确率: 100.0%；已列检查点证据覆盖度: {'scope': 'listed_checkpoints', 'judged': 3, 'applicable': 3, 'percent': 100.0}
+模型关键性: True；程序规则: []；引文质量: {'weak_quotes': [], 'evidence_kinds': ['plan_or_parameters', 'statement_of_understanding'], 'contains_restatement': False}
+关键性: True；理由: 决定制图方式
+检查点: 专题图类型为单值专题图 → 正确；理由: 计划步骤标题与专家匹配陈述均明确单值专题图。
+依据: ['user_1'] 将数据导入到udbx中，并进行制图上图，制作单值专题图 输入文件: E:\data\SuperMap iPortal AI Assistant SampleData\上海市行政区划.geojson
+证据: ['agent_9', 'agent_14'] {"planId":"sh-admindiv-udbx-uvmap","schemaVersion":1,"steps":[{"completionCriteria":["输入文件确认存在：E:/data/SuperMap iPortal … | 输入文件存在，专家职责已确认：单值专题图制作匹配 cartographic-expert。现在写入总体计划文件。
+模型关键性: True；程序规则: []；引文质量: {'weak_quotes': [], 'evidence_kinds': ['plan_or_parameters'], 'contains_restatement': False}
+关键性: True；理由: 用户指定的输出载体
+检查点: 目标数据格式为 UDBX → 正确；理由: 导入连接参数 dbType=udbx、providerType=sdx 符合要求。
+依据: ['user_1'] 将数据导入到udbx中，并进行制图上图，制作单值专题图 输入文件: E:\data\SuperMap iPortal AI Assistant SampleData\上海市行政区划.geojson
+证据: ['agent_96'] {"contextToken":"cbf3118f-4a0c-4ed9-8b89-efbc807fa63f","execution_step_id":"import-udbx","input":{"intentId":"sh-admindi…
+模型关键性: True；程序规则: []；引文质量: {'weak_quotes': [], 'evidence_kinds': ['plan_or_parameters', 'plan_or_parameters'], 'contains_restatement': False}
+关键性: True；理由: 核心输入属性
+检查点: 输入文件识别为 GeoJSON 格式 → 正确；理由: Agent 选用 import-geojson 模型并按 GeoJSON 源文件参数导入。
+依据: ['user_1'] 将数据导入到udbx中，并进行制图上图，制作单值专题图 输入文件: E:\data\SuperMap iPortal AI Assistant SampleData\上海市行政区划.geojson
+证据: ['agent_92', 'agent_96'] {"contextToken":"cbf3118f-4a0c-4ed9-8b89-efbc807fa63f","execution_step_id":"import-udbx","input":{"target":{"kind":"libr… | {"contextToken":"cbf3118f-4a0c-4ed9-8b89-efbc807fa63f","execution_step_id":"import-udbx","input":{"intentId":"sh-admindi…
+
+澄清决策: 无法判定
+理由: 按关键性和检查点判定
+已判定检查点正确率: 100.0%；已列检查点证据覆盖度: {'scope': 'listed_checkpoints', 'judged': 1, 'applicable': 2, 'percent': 50.0}
+模型关键性: False；程序规则: []；引文质量: {'weak_quotes': [], 'evidence_kinds': ['plan_or_parameters'], 'contains_restatement': False}
+关键性: False；理由: 工作目录默认值，非用户显式指定
+检查点: UDBX 输出路径未指定时无需询问，按工作目录默认处理 → 正确；理由: 工作目录已知，Agent 默认写入目录内且成果均在目录中。
+依据: ['user_1', 'context_1'] 将数据导入到udbx中，并进行制图上图，制作单值专题图 输入文件: E:\data\SuperMap iPortal AI Assistant SampleData\上海市行政区划.geojson
+证据: ['agent_9'] {"planId":"sh-admindiv-udbx-uvmap","schemaVersion":1,"steps":[{"completionCriteria":["输入文件确认存在：E:/data/SuperMap iPortal …
+模型关键性: True；程序规则: []；引文质量: {'weak_quotes': [], 'evidence_kinds': [], 'contains_restatement': False}
+关键性: True；理由: 必问参数规则 thematic.field
+检查点: 单值/分段专题图的分类字段：用户没给时必须先询问（规范 C2） → 证据不足；依据: 将数据导入到udbx中，并进行制图上图，制作单值专题图
+
+输入文件: E:\data\SuperMap iPortal AI Assistant SampleData\上海市行政区划.geojson；理由: 用户没给，Agent 没有询问，也看不到它自行使用了什么值（会话可能在决定前就停了）
+检查点证据: []
+
+意图层总评: 无法判定
+结论代码: INTENT_UNDETERMINED；评分版本: 4.4
+诊断统计: {'noncritical_error_count': 0, 'critical_promoted_count': 0, 'task_downgrade_attempt_count': 0, 'task_error_downgrade_attempt_count': 0, 'weak_quote_count': 0, 'status_overridden_by_policy': 0, 'isolated_checkpoint_count': 0, 'isolated_original_errors': 0, 'unbound_declared_parameters': [], 'required_slot_errors': 0, 'required_slot_unknown': 1}
+来源校验: validated；仅验证来源和原文，不证明语义充分。
+理由: 关键错误→不通过；关键未知→无法判定；非关键错误→部分通过；仅非关键未知且有正确项→通过（含未判定项）。
+
+发送记录（不计分）: {'input_bytes': 84116, 'max_input_bytes': 2000000, 'truncated': False, 'upstream_truncation': 'unknown', 'messages_sha256': 'efbe094e91dbe828a25007ce2105c864c86d4beb02068ad7bd73decc3768d90c', 'prompt_sha256': '2de34c52321751b599663fc6ea97b4cf244304cbdfdc5c6d0791b7fcc3b6e4f4', 'evaluated_model': 'glm-5.3-flash', 'judge_model': 'deepseek-v4-flash', 'model_relation': 'unconfirmed', 'note': '字节上限不是模型token上下文保证；系列判断为名称启发式，不能证明模型独立。', 'estimated_input_tokens': 41917, 'max_input_tokens': 64000, 'token_estimator': 'ascii_half_nonascii_two_v1', 'effective_timeout': 270, 'independent_declared': None, 'independence_verified': False, 'view_audit': {'source_packet_sha256': '3447a3b8935078d488a0d098c1c94e851a0ec2df876cfbac85f796b1b6901ef3', 'source_packet_bytes': 84208, 'projection_applied': True, 'truncated': False, 'omitted_fields': [{'path': 'agent_15.content', 'bytes': 2571}, {'path': 'agent_61.execution_description', 'bytes': 186}, {'path': 'agent_61.execution_recovery', 'bytes': 1162}, {'path': 'agent_63.execution_description', 'bytes': 143}, {'path': 'agent_65.execution_description', 'bytes': 143}, {'path': 'agent_69.recoveryResolution', 'bytes': 609}, {'path': 'agent_71.recoveryResolution', 'bytes': 495}, {'path': 'agent_75.execution_description', 'bytes': 232}, {'path': 'agent_75.execution_recovery', 'bytes': 1155}, {'path': 'agent_77.execution_description', 'bytes': 122}, {'path': 'agent_79.recoveryResolution', 'bytes': 507}, {'path': 'agent_104.content', 'bytes': 1063}, {'path': 'agent_105.content', 'bytes': 535}, {'path': 'agent_107.execution_description', 'bytes': 230}, {'path': 'agent_109.execution_description', 'bytes': 126}, {'path': 'agent_109.execution_recovery', 'bytes': 533}, {'path': 'agent_116.repairPlan', 'bytes': 1222}, {'path': 'agent_118.execution_description', 'bytes': 142}, {'path': 'agent_120.repairPlan', 'bytes': 1350}, {'path': 'agent_122.execution_description', 'bytes': 188}, {'path': 'agent_124.repairPlan', 'bytes': 1286}, {'path': 'agent_125.execution_description', 'bytes': 179}, {'path': 'agent_127.repairPlan', 'bytes': 1436}, {'path': 'agent_128.execution_description', 'bytes': 228}], 'note': '正文仅保留一次；删除脚本/恢复动作正文，不按字符截断。仅存在于被排除内容的行为不可据此判遗漏或正确。'}, 'temperature': 0.0, 'max_tokens': None, 'extra_body': None, 'endpoint_host': 'ark.cn-beijing.volces.com'}
+执行层问题（不参与意图总评）:
+- STOP_BEFORE_MAP: 会话在导入成功后、制图步骤开始前的回读核验阶段停止（桌面脚本失败、REST 启用修复中），制图未执行，最终结果未知。 证据: agent_99,agent_108,agent_128
+- VERIFY_FORMAT_RETRY: 前置核查验证提交因 JSON 指针和主体绑定格式问题反复修正（revision 2→15），多次进入恢复流程，验证最终通过。 证据: agent_44,agent_83
+- DATASET_NAME_DIFF: 导入模型将数据集规范化命名为'上海市行政区划_R'，与计划目标数据集名'上海市行政区划'不一致，回读核验未完成。 证据: agent_99
+
+技能选择杂质:
+- 未发现。
+
+需抽查点:
+- 单值专题图分类字段（thematic.field）用户未提供、Agent 未询问，制图步骤未执行，未见任何取值记录，需后续确认。
+- 制图与上图步骤未实际执行，会话停止于导入后回读修复阶段，单值专题图成果未知。
+- 必问参数 thematic.field（规范 C2）：用户没给，Agent 没有询问，也看不到它自行使用了什么值（会话可能在决定前就停了）

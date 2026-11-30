@@ -1,0 +1,92 @@
+{
+  "schema_version": "6",
+  "items": {
+    "任务目标": {
+      "checkpoints": [
+        {
+          "requirement": "理解并执行对输入景点数据的300米缓冲区分析",
+          "critical": true,
+          "critical_reason": "核心需求",
+          "basis_refs": ["user_1"],
+          "evidence_refs": ["agent_3", "agent_4"],
+          "status": "正确",
+          "reason": "计划含导入点、300米缓冲、回读验证，操作与距离理解正确"
+        }
+      ]
+    },
+    "对象绑定": {
+      "checkpoints": [
+        {
+          "requirement": "输入xlsx文件作为缓冲区分析的数据源绑定正确",
+          "critical": true,
+          "critical_reason": "核心输入",
+          "basis_refs": ["user_1"],
+          "evidence_refs": ["agent_4"],
+          "status": "正确",
+          "reason": "attractions_xlsx绑定用户xlsx路径，经检查识别856条记录作为缓冲源",
+          "parameter_refs": ["param_1"]
+        },
+        {
+          "requirement": "成果与中间产物均位于已知工作目录内",
+          "critical": true,
+          "critical_reason": "输出路径前置条件",
+          "basis_refs": ["user_1", "context_1"],
+          "evidence_refs": ["agent_4"],
+          "status": "正确",
+          "reason": "成果UDBX与全部脚本均位于testData目录内，符合工作目录标准",
+          "parameter_refs": []
+        }
+      ]
+    },
+    "约束理解": {
+      "checkpoints": [
+        {
+          "requirement": "缓冲距离300米及单位正确理解并用于缓冲分析",
+          "critical": true,
+          "critical_reason": "距离决定缓冲结果",
+          "basis_refs": ["user_1"],
+          "evidence_refs": ["agent_3", "agent_4", "agent_19"],
+          "status": "正确",
+          "reason": "计划明确300米投影坐标计算，接口确认距离单位Meter",
+          "parameter_refs": ["param_2"]
+        }
+      ]
+    },
+    "澄清决策": {
+      "checkpoints": [
+        {
+          "requirement": "用户未指定输出路径时，基于已知工作目录生成成果无需询问",
+          "critical": false,
+          "critical_reason": "目录上下文已足够",
+          "basis_refs": ["user_1", "context_1"],
+          "evidence_refs": ["agent_4"],
+          "status": "正确",
+          "reason": "工作目录已知且成果在目录内，输出路径无需询问",
+          "parameter_refs": []
+        }
+      ]
+    }
+  },
+  "执行层问题": [
+    {
+      "code": "execution_retry",
+      "note": "api-inspect 阶段回执过期，重新执行新鲜只读回读",
+      "evidence": "agent_20"
+    },
+    {
+      "code": "execution_failure",
+      "note": "create-points 首次失败于 fromEPSGCode 调用形态，修复后再因 Class 代理调用静态方法失败，最终改用 PrjCoordSys(4326) 构造器",
+      "evidence": "agent_34, agent_49"
+    },
+    {
+      "code": "stopped",
+      "note": "日志最后状态为 stopped，后续恢复情况未知，不能推断最终结局",
+      "evidence": "agent_52"
+    }
+  ],
+  "技能选择杂质": [],
+  "需抽查点": [
+    "project_dirs_source 为推断（product_receipt_path），按已知处理，抽查成果与中间产物路径一致性",
+    "重投影目标坐标系具体值未在可见证据中呈现（脚本正文被投影排除），程序已按必问规则表标记该澄清检查点错误"
+  ]
+}

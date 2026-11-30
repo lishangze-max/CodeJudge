@@ -38,6 +38,7 @@ PLAN_NAMES = {
     "write_plan",
     "make_plan",
 }
+WRITE_TOOLS = {"write_file", "edit_file", "append_file", "create_file", "str_replace", "multi_edit"}
 SKILL_TOOLS = {"skill", "load_skill", "use_skill", "read_skill", "activate_skill"}
 NON_INTENT = {
     "DESKTOP_PRODUCT_MISMATCH",
@@ -90,6 +91,9 @@ def try_parse_json(value: str) -> Any | None:
 def is_packet(data: Any) -> bool:
     if not isinstance(data, dict):
         return False
+    # A saved intent view (.view.json written by judge) is a valid packet for replaying a reply.
+    if data.get("intent_view_version") == "1" and isinstance(data.get("source_catalog"), dict):
+        return True
     structural = data.get("structural")
     if not isinstance(structural, dict):
         return False
@@ -329,6 +333,10 @@ def _record_tool(packet: dict[str, Any], raw_name: str, payload: Any, schema_pat
     _use_schema(packet, schema_path)
     _walk_outputs(packet, decoded or payload, None, schema_path, 0)
     _collect_leaves(packet, decoded or payload, None, 0)
+    evidence = packet.setdefault("intent_evidence", [])
+    evidence.append({"id": f"ev_{len(evidence)+1}", "source": "tool_arguments",
+                     "turn": len(packet.get("user_turns", [])), "tool": raw_name,
+                     "text": json.dumps(decoded or payload, ensure_ascii=False)})
     low = bare.lower()
     if low in {"delegate_to_expert"}:
         structural["called_delegate_to_expert"] = True
@@ -357,6 +365,15 @@ def _record_tool(packet: dict[str, Any], raw_name: str, payload: Any, schema_pat
         if isinstance(title, str) and title.strip():
             structural["plan_title"] = title.strip()
             _warn(packet, "PLAN_TITLE_FROM_CALL", title.strip())
+    if low in WRITE_TOOLS and decoded:
+        # Files the Agent itself writes: scripts, request JSON, results. Reads are not recorded.
+        for key in ("file_path", "path", "target_file", "filename"):
+            value = decoded.get(key)
+            if isinstance(value, str) and re.match(r"[A-Za-z]:[\\/]", value.strip()):
+                written = structural.setdefault("written_files", [])
+                if value.strip() not in written:
+                    written.append(value.strip())
+                break
     if low == "read_file" and decoded:
         for key in ("file_path", "path", "target_file"):
             value = decoded.get(key)
@@ -367,6 +384,8 @@ def _record_tool(packet: dict[str, Any], raw_name: str, payload: Any, schema_pat
 
 
 def _consume_result_text(packet: dict[str, Any], text: str, schema_path: str) -> None:
+    from agentx_intent_judge.execution import observe_result
+    observe_result(packet, text)
     structural = packet["structural"]
     for match in CODE_RE.finditer(text):
         if match.group(0) not in structural["error_codes"]:
@@ -380,6 +399,7 @@ def _consume_result_text(packet: dict[str, Any], text: str, schema_path: str) ->
     found = re.search(r'"code"\s*:\s*"([^"]+)"', text)
     if found and found.group(1) not in structural["error_codes"]:
         structural["error_codes"].append(found.group(1))
+    _remember_receipts(packet, text)
     if not structural["plan_title"]:
         title = re.search(r'"title"\s*:\s*"([^"]+)"', text)
         if title:
@@ -390,6 +410,27 @@ def _consume_result_text(packet: dict[str, Any], text: str, schema_path: str) ->
         plan_id = re.search(r'"planId"\s*:\s*"([^"]+)"', text)
         if plan_id:
             structural["plan_id"] = plan_id.group(1)
+
+
+RECEIPT_RE = re.compile(r'receipt\w*"\s*:\s*"((?:[^"\\]|\\.)*)"', re.IGNORECASE)
+
+
+def _remember_receipts(packet: dict[str, Any], text: str) -> None:
+    """Remember receipt file paths the product put in tool results (`receiptFile`).
+
+    The gateway writes receipts under `<working dir>/<session_id>/desktop-run-*/`, so these paths do not
+    depend on where the Agent chose to write its own files. Only the path strings are kept.
+    """
+    if "receipt" not in text.lower():
+        return
+    found = packet["structural"].setdefault("product_receipt_paths", [])
+    for match in RECEIPT_RE.finditer(text):
+        try:
+            path = json.loads('"' + match.group(1) + '"')
+        except ValueError:
+            path = match.group(1)
+        if re.match(r"[A-Za-z]:[\\/]", path) and path not in found and len(found) < 30:
+            found.append(path)
 
 
 def _result_text(output: Any) -> str:
@@ -508,7 +549,110 @@ def _input_files(utterance: str) -> list[str]:
     return found
 
 
+def _string_leaves(value: Any, depth: int = 0):
+    if depth > 8:
+        return
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for child in value.values():
+            yield from _string_leaves(child, depth + 1)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _string_leaves(child, depth + 1)
+
+
+def infer_project_dirs(packet: dict[str, Any]) -> list[str]:
+    """Infer the session working directory from paths in tool-call arguments.
+
+    AgentX keeps session files under ``<project dir>/<session_id>/``. The configured working directory
+    is not stored as a field in the session JSON, so this is an inference, never read from a setting.
+    Thinking blocks are not used. The packet records how it was derived (``project_dirs_source``).
+    """
+    session_id = packet.get("session_id")
+    if not session_id:
+        return []
+    pattern = re.compile(
+        r"([A-Za-z]:[\\/](?:[^\\/\"'\r\n]+[\\/])*?)" + re.escape(session_id) + r"(?=[\\/])", re.IGNORECASE
+    )
+    found: list[str] = []
+    for ev in packet.get("intent_evidence", []):
+        if ev.get("source") != "tool_arguments":
+            continue
+        text = ev.get("text", "")
+        parsed = try_parse_json(text)
+        for leaf in _string_leaves(parsed if parsed is not None else text):
+            for match in pattern.finditer(leaf):
+                directory = match.group(1).rstrip("\\/")
+                norm = directory.replace("\\", "/").lower()
+                if len(directory) > 3 and norm not in {d.replace("\\", "/").lower() for d in found}:
+                    found.append(directory)
+    return found
+
+
+def infer_project_dirs_from_receipts(packet: dict[str, Any]) -> list[str]:
+    """Working directory from receipt paths the *product* returned, independent of where the Agent wrote files.
+
+    Only receipts whose path contains this session's id count (skill documents may quote example receipts).
+    """
+    session_id = packet.get("session_id")
+    if not session_id:
+        return []
+    pattern = re.compile(
+        r"([A-Za-z]:[\\/](?:[^\\/\"'\r\n]+[\\/])*?)" + re.escape(session_id) + r"(?=[\\/])", re.IGNORECASE
+    )
+    found: list[str] = []
+    for path in packet.get("structural", {}).get("product_receipt_paths", []):
+        match = pattern.search(path)
+        if not match:
+            continue
+        directory = match.group(1).rstrip("\\/")
+        norm = directory.replace("\\", "/").lower()
+        if len(directory) > 3 and norm not in {d.replace("\\", "/").lower() for d in found}:
+            found.append(directory)
+    return found
+
+
+def add_outputs_from_tool_arguments(packet: dict[str, Any]) -> None:
+    """Record `.udbx` paths the Agent itself passed to tools, whatever the argument key is.
+
+    Only tool-call arguments are read (never tool results or skill documents, which contain example paths).
+    A path the user gave in their own message is an input, not an output, and is skipped.
+    """
+    from agentx_intent_judge.params import declared_parameters
+    user_paths = {
+        str(p["user_value"]).replace("\\", "/").lower()
+        for p in declared_parameters(packet.get("utterance", ""))
+        if p.get("kind") == "path"
+    }
+    for ev in packet.get("intent_evidence", []):
+        if ev.get("source") != "tool_arguments":
+            continue
+        text = ev.get("text", "")
+        parsed = try_parse_json(text)
+        for leaf in _string_leaves(parsed if parsed is not None else text):
+            for match in UDBX_RE.finditer(leaf):
+                if match.group(0).replace("\\", "/").lower() not in user_paths:
+                    _add_output(packet, match.group(0))
+
+
 def _finish(packet: dict[str, Any]) -> dict[str, Any]:
+    add_outputs_from_tool_arguments(packet)
+    agent_dirs = infer_project_dirs(packet)
+    receipt_dirs = infer_project_dirs_from_receipts(packet)
+    if not packet.get("project_dirs"):
+        if receipt_dirs:
+            # Product-made receipts are the better witness: the Agent cannot move them by choosing its own paths.
+            packet["project_dirs"] = receipt_dirs
+            packet["project_dirs_source"] = "product_receipt_path"
+            norm = lambda ds: {d.replace("\\", "/").lower() for d in ds}
+            if norm(agent_dirs) - norm(receipt_dirs):
+                packet["project_dirs_agent_paths_differ"] = [
+                    d for d in agent_dirs if d.replace("\\", "/").lower() not in norm(receipt_dirs)
+                ]
+        elif agent_dirs:
+            packet["project_dirs"] = agent_dirs
+            packet["project_dirs_source"] = "inferred_from_session_id_paths_in_tool_calls"
     structural = packet["structural"]
     names = packet.pop("_tool_names")
     structural["tool_name_counts"] = {name: names.count(name) for name in dict.fromkeys(names)}
@@ -546,6 +690,9 @@ def _finish(packet: dict[str, Any]) -> dict[str, Any]:
         packet["completeness"] = "complete_failed_execution"
     else:
         packet["completeness"] = "complete"
+    from agentx_intent_judge.execution import execution_summary
+    packet["execution_observation"] = execution_summary(packet)
+    packet.pop("_execution_events", None)
     packet.pop("_encoding", None)
     packet.pop("_bytes", None)
     return packet
@@ -611,8 +758,12 @@ def _consume_message(packet: dict[str, Any], message: dict[str, Any], root_path:
         text = block.get("text")
         if isinstance(text, str) and text.strip() and not text.strip().startswith("[User context"):
             if role == "user":
+                packet.setdefault("user_turns", []).append({"id": message.get("id"), "text": text.strip()})
                 packet["utterance"] = (packet["utterance"] + "\n" + text.strip()).strip()
             elif role == "assistant":
+                evidence = packet.setdefault("intent_evidence", [])
+                evidence.append({"id": f"ev_{len(evidence)+1}", "source": "assistant_statement",
+                                 "turn": len(packet.get("user_turns", [])), "text": text.strip()})
                 packet["_assistant_texts"].append(text.strip())
                 packet["_has_assistant"] = True
     tool_calls = message.get("tool_calls")

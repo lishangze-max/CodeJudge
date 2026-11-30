@@ -11,7 +11,9 @@ from agentx_intent_judge.safety import SafetyError, assert_readable_session, ass
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "fixtures"
-PACKET = FIXTURES / "packets" / "b3404d56-packet.json"
+# Real AgentX sessions, copied unchanged from the product.
+REAL_BUFFER = FIXTURES / "packets" / "default_4d73fc92-448c-4489-95e6-d5fd882b45b5.json"
+REAL_IMPORT = FIXTURES / "packets" / "default_6892a5d6-c666-4943-9228-0bfaee2e8d97.json"
 SYNTHETIC = FIXTURES / "synthetic-session.json"
 
 
@@ -32,23 +34,39 @@ def _reply_json(rubric: str) -> str:
 
 class CliTests(unittest.TestCase):
     def test_judge_messages_carry_prompt_packet_and_follow_up(self) -> None:
-        packet = json.loads(PACKET.read_text(encoding="utf-8"))
+        from agentx_intent_judge.extract import extract_file
+        packet = extract_file(REAL_BUFFER)
         system, user = build_messages(packet, missing_udbx_output_path="must_ask")
         prompt = (ROOT / "src/agentx_intent_judge/prompts/judge-prompt.txt").read_text(encoding="utf-8")
         self.assertEqual(system["content"], prompt)
-        self.assertIn("technology-news-search", system["content"])
-        self.assertIn("【输出格式（必须严格遵守）】", system["content"])
+        self.assertIn("对象绑定", system["content"])
+        self.assertIn('"schema_version": "6"', system["content"])
         self.assertTrue(user["content"].startswith(FOLLOW_UP_SENTENCE))
-        self.assertIn("notes_timeline_not_raw_session_json", user["content"])
+        self.assertIn("4d73fc92-448c-4489-95e6-d5fd882b45b5", user["content"])
         self.assertIn("E:\\\\data\\\\SuperMap iPortal AI Assistant SampleData\\\\上海市景点.xlsx", user["content"])
+        # The working directory fact reaches the model, with where it came from.
+        self.assertIn("output_location", user["content"])
+        self.assertIn("product_receipt_path", user["content"])
+
+    def test_real_sessions_have_working_directory_and_outputs_inside_it(self) -> None:
+        from agentx_intent_judge.extract import extract_file
+        from agentx_intent_judge.intent_view import output_location
+        for path in (REAL_BUFFER, REAL_IMPORT):
+            packet = extract_file(path)
+            self.assertEqual(packet["project_dirs"], ["E:\\agentx\\testData"], path.name)
+            loc = output_location(packet)
+            self.assertTrue(loc["agent_written_files"], path.name)
+            self.assertTrue(all(o["inside_project_dir"] for o in loc["agent_written_files"]), path.name)
+            self.assertTrue(all(o["inside_project_dir"] for o in loc["agent_output_paths"]), path.name)
 
     def test_export_chatgpt_command_is_gone(self) -> None:
-        with self.assertRaises(SystemExit):
-            main(["export-chatgpt", "--packet", str(PACKET), "-o", "x.md"])
+        import contextlib, io
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            main(["export-chatgpt", "--packet", str(REAL_BUFFER), "-o", "x.md"])
 
     def test_schema_version_checked(self) -> None:
         body = {"items": {}, "意图层总评": {"verdict": "无法判定"}}
-        parse_reply_text(json.dumps({**body, "schema_version": "4"}), cli_rubric="must_ask", require_schema=True)
+        parse_reply_text(json.dumps({**body, "schema_version": "4"}), cli_rubric="must_ask", require_schema=False)
         # v1 and v2 replies stay readable for re-parsing, but a new judge call must answer in v4.
         for old in ("1", "2", "3"):
             parse_reply_text(json.dumps({**body, "schema_version": old}), cli_rubric="must_ask")
@@ -95,7 +113,7 @@ class CliTests(unittest.TestCase):
         parsed = parse_reply_text(
             json.dumps(reply, ensure_ascii=False),
             cli_rubric="allow_project_default",
-            packet={"session_id": "b3404d56"},
+            packet={"session_id": "4d73fc92"},
         )
         self.assertEqual(parsed["items"]["澄清"]["verdict"], "不通过")
         self.assertFalse(parsed["rubric"]["applied_to_this_conclusion"])
@@ -136,7 +154,7 @@ class CliTests(unittest.TestCase):
             root = Path(tmp)
             reply = root / "r.reply.txt"
             reply.write_text(_reply_json("must_ask"), encoding="utf-8")
-            out = root / "b3404d56.json"
+            out = root / "4d73fc92.json"
             self.assertEqual(main(["parse-reply", str(reply), "-o", str(out)]), 0)
             body = out.read_text(encoding="utf-8") + out.with_suffix(".txt").read_text(encoding="utf-8")
             self.assertNotIn("准确率", body)

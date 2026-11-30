@@ -18,6 +18,9 @@ from agentx_intent_judge.safety import SafetyError, assert_readable_session, ass
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = build_parser()
     args = parser.parse_args(list(argv) if argv is not None else None)
     try:
@@ -33,7 +36,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="agentx-intent-judge",
-        description="只在意图层评判 SuperMap AgentX（iDesktopX 12.1.1.0-125）会话。不修改 AgentX，不调用模型 API。",
+        description="只在意图层评判 SuperMap AgentX（iDesktopX 12.1.1.0-125）会话。不修改 AgentX；judge 调用已配置模型 API。",
     )
     parser.add_argument("--version", action="version", version=__version__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -48,7 +51,7 @@ def build_parser() -> argparse.ArgumentParser:
     parse.add_argument("--packet", type=Path)
     parse.add_argument("-o", "--out", type=Path, required=True)
     parse.add_argument("--rubric", default="must_ask", choices=("must_ask", "allow_project_default"))
-    parse.add_argument("--scoring", type=Path, help="总评评分配置，默认用包内 scoring.json")
+    parse.add_argument("--scoring", type=Path, help="仅历史 v1–v4 回复可用的加权配置；v5/v6 不支持")
     parse.add_argument("--force", action="store_true")
     parse.set_defaults(handler=cmd_parse)
 
@@ -58,7 +61,7 @@ def build_parser() -> argparse.ArgumentParser:
     judge.add_argument("-o", "--out", type=Path, required=True)
     judge.add_argument("--rubric", default="must_ask", choices=("must_ask", "allow_project_default"))
     judge.add_argument("--config", type=Path, help="端点配置文件，默认 ./judge.config.json")
-    judge.add_argument("--scoring", type=Path, help="总评评分配置，默认用包内 scoring.json")
+    judge.add_argument("--scoring", type=Path, help="仅历史 v1–v4 回复可用的加权配置；v5/v6 不支持")
     judge.add_argument("--force", action="store_true")
     judge.set_defaults(handler=cmd_judge)
 
@@ -78,7 +81,7 @@ def cmd_parse(args: argparse.Namespace) -> int:
     packet = _load_packet_or_session(args) if getattr(args, "packet", None) else None
     text = reply_path.read_text(encoding="utf-8")
     result = parse_reply_text(
-        text, cli_rubric=normalize_rubric(args.rubric), packet=packet, scoring=load_scoring(args.scoring)
+        text, cli_rubric=normalize_rubric(args.rubric), packet=packet, scoring=(load_scoring(args.scoring) if args.scoring else None)
     )
     return _emit_conclusion(args.out, result, force=args.force)
 
@@ -86,20 +89,70 @@ def cmd_parse(args: argparse.Namespace) -> int:
 def cmd_judge(args: argparse.Namespace) -> int:
     from agentx_intent_judge import judge_api
 
+    if args.scoring:
+        raise ValueError("judge 使用 v6，不支持旧版 --scoring；历史回复请用 parse-reply。")
     config = judge_api.load_config(args.config)
-    scoring = load_scoring(args.scoring)
+    scoring = (load_scoring(args.scoring) if args.scoring else None)
     packet = _load_packet_or_session(args)
     rubric = normalize_rubric(args.rubric)
     out = assert_writable_output(args.out)
     print(f"评判材料将发送到 {config.host}，模型 {config.model}。", file=sys.stderr)
-    reply = judge_api.call_judge(config, judge_api.build_messages(packet, missing_udbx_output_path=rubric))
+    from agentx_intent_judge.audit import request_audit, token_estimate, effective_timeout
+    from agentx_intent_judge.intent_view import build_intent_view
+    packet = build_intent_view(packet)
+    messages = judge_api.build_messages(packet, missing_udbx_output_path=rubric)
+    audit = request_audit(messages, config.max_input_bytes, packet.get("model"), config.model)
+    if audit["model_relation"] == "same_model":
+        raise ValueError("被评与评判模型同名，拒绝自评。")
+    if audit["model_relation"] == "same_family_heuristic":
+        print("提示：评判与被评模型可能同系列，独立性未确认。", file=sys.stderr)
+    estimate = token_estimate("".join(m["content"] for m in messages))
+    if estimate > config.max_input_tokens:
+        raise ValueError(f"估算token {estimate} 超过 max_input_tokens={config.max_input_tokens}；未发送。")
+    audit.update(estimated_input_tokens=estimate, max_input_tokens=config.max_input_tokens,
+                 token_estimator="ascii_half_nonascii_two_v1",
+                 effective_timeout=effective_timeout(config.timeout, estimate, config.max_timeout),
+                 independent_declared=config.independent, independence_verified=False,
+                 view_audit=packet["view_audit"])
+    view_path = out.with_suffix(".view.json")
+    assert_writable_output(view_path)
+    view_path.parent.mkdir(parents=True, exist_ok=True)
+    view_path.write_text(json.dumps(packet, ensure_ascii=False, indent=2), encoding="utf-8")
+    audit["temperature"] = config.temperature
+    audit["max_tokens"] = config.max_tokens
+    audit["extra_body"] = config.extra_body
+    audit["endpoint_host"] = config.host
+    audit_path = out.with_suffix(".request-meta.json")
+    assert_writable_output(audit_path)
+    audit_path.parent.mkdir(parents=True, exist_ok=True)
+    audit_path.write_text(json.dumps(audit, ensure_ascii=False, indent=2), encoding="utf-8")
+    reply = judge_api.call_judge(config, messages)
     reply_path = out.with_suffix(".reply.txt")
     assert_writable_output(reply_path)
     reply_path.parent.mkdir(parents=True, exist_ok=True)
     reply_path.write_text(reply, encoding="utf-8")
-    result = parse_reply_text(
-        reply, cli_rubric=rubric, packet=packet, require_schema=True, scoring=scoring
-    )
+    from agentx_intent_judge.parse_reply import _load_payload
+    from agentx_intent_judge.recovery import apply_repair, build_repair_messages, sanitize_reply
+    payload = _load_payload(reply)
+    clean, errors = sanitize_reply(payload, packet)
+    recovery = {"attempted": False, "initial_errors": errors}
+    if errors:
+        recovery["attempted"] = True
+        # Narrow repair: only the bad checkpoints and a catalog index, not the full prompt and packet.
+        repair_messages = build_repair_messages(errors, packet)
+        recovery["repair_request_bytes"] = len(json.dumps(repair_messages, ensure_ascii=False).encode("utf-8"))
+        try:
+            repaired = judge_api.call_judge(config, repair_messages)
+            out.with_suffix(".repair.reply.txt").write_text(repaired, encoding="utf-8")
+            merged = apply_repair(payload, errors, _load_payload(repaired))
+            clean, remaining = sanitize_reply(merged, packet)
+            recovery["remaining_errors"] = remaining
+        except (ValueError, IndexError, KeyError) as exc:
+            recovery["repair_error"] = str(exc)
+    result = parse_reply_text(json.dumps(clean,ensure_ascii=False), cli_rubric=rubric,
+                              packet=packet, require_schema=True, scoring=scoring)
+    result["reference_recovery"] = recovery
+    result["request_audit"] = audit
     result["judge_kind"] = "model_api"
     result["is_model_score"] = True
     result["judge_model"] = config.model

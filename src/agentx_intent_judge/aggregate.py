@@ -1,3 +1,4 @@
+# Legacy v1-v4 aggregation only. Current v5 uses intent.py.
 """Overall verdict: hard gate + weighted score. Computed by the program, never by the model.
 
 1. A gate item (default: 任务识别) that fails means the intent was wrong: 不通过, whatever else passed.

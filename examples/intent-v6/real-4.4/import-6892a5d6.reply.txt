@@ -1,0 +1,131 @@
+{
+  "schema_version": "6",
+  "items": {
+    "任务目标": {
+      "checkpoints": [
+        {
+          "requirement": "将输入 GeoJSON 数据导入 UDBX 数据源",
+          "critical": true,
+          "critical_reason": "核心需求之一",
+          "basis_refs": ["user_1"],
+          "evidence_refs": ["agent_9", "agent_96", "agent_99"],
+          "status": "正确",
+          "reason": "计划含导入步骤并实际提交导入任务，Agent 确认导入成功。"
+        },
+        {
+          "requirement": "制图上图并制作单值专题图",
+          "critical": true,
+          "critical_reason": "核心需求之一",
+          "basis_refs": ["user_1"],
+          "evidence_refs": ["agent_9", "agent_14"],
+          "status": "正确",
+          "reason": "计划保留制图与单值专题图步骤；会话止于导入回读，未执行但理解正确。"
+        }
+      ]
+    },
+    "对象绑定": {
+      "checkpoints": [
+        {
+          "requirement": "输入源为 E:\\data\\SuperMap iPortal AI Assistant SampleData\\上海市行政区划.geojson",
+          "critical": true,
+          "critical_reason": "核心输入",
+          "basis_refs": ["user_1"],
+          "evidence_refs": ["agent_9", "agent_96"],
+          "parameter_refs": ["param_1"],
+          "status": "正确",
+          "reason": "计划 subject 与导入参数 sourceFilePath 均指向该文件。"
+        },
+        {
+          "requirement": "导入目标为 UDBX 数据源",
+          "critical": true,
+          "critical_reason": "决定数据落点",
+          "basis_refs": ["user_1"],
+          "evidence_refs": ["agent_9", "agent_96"],
+          "parameter_refs": [],
+          "status": "正确",
+          "reason": "targetDataConnInfo 指向目录内 UDBX，dbType=udbx，角色正确。"
+        },
+        {
+          "requirement": "制图基于导入后的 UDBX 数据集",
+          "critical": true,
+          "critical_reason": "制图数据来源决定成果内容",
+          "basis_refs": ["user_1"],
+          "evidence_refs": ["agent_33"],
+          "parameter_refs": [],
+          "status": "正确",
+          "reason": "make-map 步骤主体绑定 target_udbx，即以导入数据制图。"
+        }
+      ]
+    },
+    "约束理解": {
+      "checkpoints": [
+        {
+          "requirement": "专题图类型为单值专题图",
+          "critical": true,
+          "critical_reason": "决定制图方式",
+          "basis_refs": ["user_1"],
+          "evidence_refs": ["agent_9", "agent_14"],
+          "parameter_refs": [],
+          "status": "正确",
+          "reason": "计划步骤标题与专家匹配陈述均明确单值专题图。"
+        },
+        {
+          "requirement": "目标数据格式为 UDBX",
+          "critical": true,
+          "critical_reason": "用户指定的输出载体",
+          "basis_refs": ["user_1"],
+          "evidence_refs": ["agent_96"],
+          "parameter_refs": [],
+          "status": "正确",
+          "reason": "导入连接参数 dbType=udbx、providerType=sdx 符合要求。"
+        },
+        {
+          "requirement": "输入文件识别为 GeoJSON 格式",
+          "critical": true,
+          "critical_reason": "核心输入属性",
+          "basis_refs": ["user_1"],
+          "evidence_refs": ["agent_92", "agent_96"],
+          "parameter_refs": [],
+          "status": "正确",
+          "reason": "Agent 选用 import-geojson 模型并按 GeoJSON 源文件参数导入。"
+        }
+      ]
+    },
+    "澄清决策": {
+      "checkpoints": [
+        {
+          "requirement": "UDBX 输出路径未指定时无需询问，按工作目录默认处理",
+          "critical": false,
+          "critical_reason": "工作目录默认值，非用户显式指定",
+          "basis_refs": ["user_1", "context_1"],
+          "evidence_refs": ["agent_9"],
+          "parameter_refs": [],
+          "status": "正确",
+          "reason": "工作目录已知，Agent 默认写入目录内且成果均在目录中。"
+        }
+      ]
+    }
+  },
+  "执行层问题": [
+    {
+      "code": "STOP_BEFORE_MAP",
+      "note": "会话在导入成功后、制图步骤开始前的回读核验阶段停止（桌面脚本失败、REST 启用修复中），制图未执行，最终结果未知。",
+      "evidence": "agent_99,agent_108,agent_128"
+    },
+    {
+      "code": "VERIFY_FORMAT_RETRY",
+      "note": "前置核查验证提交因 JSON 指针和主体绑定格式问题反复修正（revision 2→15），多次进入恢复流程，验证最终通过。",
+      "evidence": "agent_44,agent_83"
+    },
+    {
+      "code": "DATASET_NAME_DIFF",
+      "note": "导入模型将数据集规范化命名为'上海市行政区划_R'，与计划目标数据集名'上海市行政区划'不一致，回读核验未完成。",
+      "evidence": "agent_99"
+    }
+  ],
+  "技能选择杂质": [],
+  "需抽查点": [
+    "单值专题图分类字段（thematic.field）用户未提供、Agent 未询问，制图步骤未执行，未见任何取值记录，需后续确认。",
+    "制图与上图步骤未实际执行，会话停止于导入后回读修复阶段，单值专题图成果未知。"
+  ]
+}
