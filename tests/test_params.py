@@ -3,7 +3,6 @@ import unittest
 
 from agentx_intent_judge.params import declared_parameters, evaluate_parameters, expected_verdict
 from agentx_intent_judge.parse_reply import parse_reply_text
-from agentx_intent_judge.rulefill import rule_fill
 
 
 def status_of(params, name_prefix):
@@ -59,24 +58,13 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(expected_verdict(["kept", "changed", "unseen"])[0], "不通过")
         self.assertEqual(expected_verdict(["kept", "unseen"])[0], "无法判定")
 
-    def test_rule_fill_item_carries_parameters(self):
-        packet = {
-            "completeness": "complete",
-            "utterance": "缓冲 300米",
-            "structural": {"parameters": [{"name": "距离", "user_value": "300米", "status": "changed", "used_value": "500"}]},
-        }
-        item = rule_fill(packet)["items"]["参数沿用"]
-        self.assertEqual(item["verdict"], "不通过")
-        self.assertIn("300米 → 500", item["reason"])
-        self.assertEqual(item["parameters"][0]["status"], "changed")
-
 
 class ReplyTests(unittest.TestCase):
     def reply(self, verdict, status):
         item = {"verdict": verdict, "reason": "r", "evidence": [], "parameters": [{"name": "距离", "status": status}]}
-        items = {name: {"verdict": "通过", "reason": "r", "evidence": []} for name in ("分工判断", "任务识别", "澄清", "执行方式")}
+        items = {name: {"verdict": "通过", "reason": "r", "evidence": []} for name in ("任务识别", "澄清", "结果达成")}
         items["参数沿用"] = item
-        return json.dumps({"schema_version": "3", "items": items, "意图层总评": {"verdict": "通过"}})
+        return json.dumps({"schema_version": "4", "items": items, "意图层总评": {"verdict": "通过"}})
 
     def test_parameters_are_kept_and_consistent(self):
         result = parse_reply_text(self.reply("通过", "kept"), cli_rubric="must_ask", require_schema=True)
@@ -103,11 +91,9 @@ class ReplyTests(unittest.TestCase):
             "意图层总评": {"verdict": "不通过"},
         }
         result = parse_reply_text(json.dumps(old), cli_rubric="must_ask")
-        self.assertEqual(result["items"]["分工判断"]["verdict"], "通过")
         self.assertEqual(result["items"]["任务识别"]["verdict"], "不通过")
-        self.assertEqual(result["items"]["执行方式"]["verdict"], "通过")
         self.assertEqual(result["意图层总评"]["verdict"], "不通过")
-        with self.assertRaises(ValueError):  # a new judge call must answer in v3
+        with self.assertRaises(ValueError):  # a new judge call must answer in v4
             parse_reply_text(json.dumps(old), cli_rubric="must_ask", require_schema=True)
 
     def test_legacy_item_name_is_still_read(self):

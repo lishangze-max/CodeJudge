@@ -25,14 +25,12 @@ LABELS = {
 }
 
 
-SCHEMA_VERSION = "3"
-# Older replies stay readable for re-parsing (renamed items are mapped back), but a new judge call must answer in v3.
-LEGACY_SCHEMA_VERSIONS = {"1", "2"}
+SCHEMA_VERSION = "4"
+# Older replies stay readable for re-parsing (renamed items are mapped back), but a new judge call must answer in v4. v3 replies have no 结果达成, which is then read as 无法判定.
+LEGACY_SCHEMA_VERSIONS = {"1", "2", "3"}
 LEGACY_ITEM_NAMES = {
-    "分工判断": ("委派/主会话",),
     "任务识别": ("类型",),
     "参数沿用": ("槽位",),  # v1
-    "执行方式": ("执行路径",),
 }
 
 def parse_reply_text(

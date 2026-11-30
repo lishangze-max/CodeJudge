@@ -175,7 +175,7 @@ def _fmt(number: float) -> str:
 
 
 def expected_verdict(statuses: list[str]) -> tuple[str, str]:
-    """The one rule for the 参数沿用 item, shared by rule-fill and the reply consistency check."""
+    """The one rule for the 参数沿用 item, used by the reply consistency check."""
     if not statuses:
         return "无法判定", "用户话里没有可核对的参数（路径、距离、坐标系）。"
     if "changed" in statuses:

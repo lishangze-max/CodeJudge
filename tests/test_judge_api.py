@@ -14,10 +14,10 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKET = ROOT / "fixtures" / "packets" / "b3404d56-packet.json"
 
 REPLY = {
-    "schema_version": "3",
+    "schema_version": "4",
     "items": {
         name: {"verdict": "通过", "reason": "r", "evidence": ["e"]}
-        for name in ("分工判断", "任务识别", "澄清", "执行方式")
+        for name in ("任务识别", "澄清", "结果达成")
     },
     "意图层总评": {"verdict": "通过", "reason": "r", "evidence": ["e"]},
     "rubric": {"missing_udbx_output_path": "must_ask"},

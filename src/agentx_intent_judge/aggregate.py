@@ -1,8 +1,8 @@
 """Overall verdict: hard gate + weighted score. Computed by the program, never by the model.
 
-1. A gate item (default: 分工判断, 任务识别) that fails means the intent was wrong: 不通过, whatever else passed.
+1. A gate item (default: 任务识别) that fails means the intent was wrong: 不通过, whatever else passed.
 2. A gate item that cannot be judged (and none failed): 无法判定.
-3. Otherwise the weighted items (default: 澄清, 参数沿用, 执行方式) give a 0-100 score. 通过 scores 1,
+3. Otherwise the weighted items (default: 澄清, 参数沿用, 结果达成) give a 0-100 score. 通过 scores 1,
    不通过 scores 0, 无法判定 is left out of the denominator. The score maps to a label by two thresholds.
 
 Weights and thresholds live in scoring.json (packaged default) or a file passed with --scoring, and

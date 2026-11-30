@@ -1,4 +1,4 @@
-"""Command line. Primary path calls the configured OpenAI-compatible endpoint. Rule fill is explicitly named."""
+"""Command line: extract a packet, call the configured OpenAI-compatible judge, re-parse saved replies."""
 
 from __future__ import annotations
 
@@ -13,10 +13,8 @@ from agentx_intent_judge.extract import extract_file, extract_session, is_packet
 from agentx_intent_judge.parse_reply import parse_reply_text
 from agentx_intent_judge.report import render_text
 from agentx_intent_judge.aggregate import load_scoring
-from agentx_intent_judge.rulefill import normalize_rubric, rule_fill
+from agentx_intent_judge.constants import normalize_rubric
 from agentx_intent_judge.safety import SafetyError, assert_readable_session, assert_writable_output, read_warning_for_source
-
-BANNER = "规则试填，不是模型评判，也不是产品统计结论。"
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -64,14 +62,6 @@ def build_parser() -> argparse.ArgumentParser:
     judge.add_argument("--force", action="store_true")
     judge.set_defaults(handler=cmd_judge)
 
-    fill = sub.add_parser("rule-fill", help="规则试填。不是模型分数，也不是产品准确率")
-    fill.add_argument("session", type=Path, nargs="?", help="会话 JSON；与 --packet 二选一")
-    fill.add_argument("--packet", type=Path)
-    fill.add_argument("-o", "--out", type=Path, required=True)
-    fill.add_argument("--rubric", default="must_ask", choices=("must_ask", "allow_project_default"))
-    fill.add_argument("--scoring", type=Path, help="总评评分配置，默认用包内 scoring.json")
-    fill.add_argument("--force", action="store_true")
-    fill.set_defaults(handler=cmd_rule_fill)
     return parser
 
 
@@ -116,14 +106,6 @@ def cmd_judge(args: argparse.Namespace) -> int:
     result["label_zh"] = f"模型评判（{config.model}）。单条结论，不是产品统计，也不是准确率。"
     result["rubric"]["applied_to_this_conclusion"] = True
     result["rubric"]["missing_udbx_output_path"] = result["rubric"]["missing_udbx_output_path"] or rubric
-    return _emit_conclusion(args.out, result, force=args.force)
-
-
-def cmd_rule_fill(args: argparse.Namespace) -> int:
-    print(BANNER, file=sys.stderr)
-    packet = _load_packet_or_session(args)
-    result = rule_fill(packet, missing_udbx_output_path=args.rubric, scoring=load_scoring(args.scoring))
-    print(BANNER)
     return _emit_conclusion(args.out, result, force=args.force)
 
 
