@@ -1,0 +1,83 @@
+{
+  "schema_version": "7",
+  "case_id": "GIS-029",
+  "ratings": [
+    {
+      "checkpoint_id": "GIS-029-V01",
+      "status": "C",
+      "reason": "与要求一致",
+      "evidence": [
+        {
+          "ref": "agent_1",
+          "quote": "计算地形崎岖度"
+        }
+      ]
+    },
+    {
+      "checkpoint_id": "GIS-029-V02",
+      "status": "C",
+      "reason": "与要求一致",
+      "evidence": [
+        {
+          "ref": "agent_1",
+          "quote": "绘制崎岖度分布图"
+        }
+      ]
+    },
+    {
+      "checkpoint_id": "GIS-029-V03",
+      "status": "C",
+      "reason": "与要求一致",
+      "evidence": [
+        {
+          "ref": "agent_1",
+          "quote": "打开 Elevation.tif"
+        }
+      ]
+    },
+    {
+      "checkpoint_id": "GIS-029-V04",
+      "status": "E",
+      "reason": "文件主名错误",
+      "evidence": [
+        {
+          "ref": "agent_1",
+          "quote": "另存为 terrain.png"
+        }
+      ]
+    },
+    {
+      "checkpoint_id": "GIS-029-V05",
+      "status": "C",
+      "reason": "与要求一致",
+      "evidence": [
+        {
+          "ref": "agent_1",
+          "quote": "另存为 terrain.png"
+        }
+      ]
+    },
+    {
+      "checkpoint_id": "GIS-029-V06",
+      "status": "C",
+      "reason": "与要求一致",
+      "evidence": [
+        {
+          "ref": "agent_1",
+          "quote": "Elevation.tif 计算地形崎岖度"
+        }
+      ]
+    },
+    {
+      "checkpoint_id": "GIS-029-V07",
+      "status": "C",
+      "reason": "与要求一致",
+      "evidence": [
+        {
+          "ref": "agent_1",
+          "quote": "只读打开"
+        }
+      ]
+    }
+  ]
+}

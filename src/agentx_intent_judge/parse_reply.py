@@ -39,11 +39,14 @@ def parse_reply_text(
     cli_rubric: str,
     packet: dict[str, Any] | None = None,
     require_schema: bool = False,
+    verified_input: bool = False,
     scoring: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     payload = _load_payload(text)
     _check_schema_version(payload, require=require_schema)
     if str(payload.get("schema_version")) == "6":
+        if packet and packet.get("intent_view_version") == "1" and not verified_input:
+            raise ValueError("回放必须验证回复与视图绑定，请使用 parse-reply 和原始请求元数据。")
         from agentx_intent_judge.intent_v6 import parse_intent
         if scoring is not None:
             raise ValueError("v6 不支持旧版加权配置")

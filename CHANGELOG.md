@@ -1,6 +1,23 @@
 # 变更记录
 
+## 4.10
+
+- 规范 D2 对象与 D3 参数的引用归属，记录维度调整，混绑引用进入校验流程。
+- 成果和中间文件的目录合规进入执行层，保留 D4 的澄清判断。
+- 修正多轮参数撤销、替换和跨任务误继承。旧会话重新评测需重新提取视图。
+- 保留 schema v6、权重和封顶参数。新旧版本分开统计。
+
+
 按评分版本记录决策和原因。当前行为以 README 和 docs/INTENT_V5.md 为准；docs/REVIEW_*.md 是各轮评审的处理过程，保留作追溯。
+
+## 4.6.1（schema v6，AgentX 同步近期评分与工程改进）
+- **必问参数规则表升级到 `1.2`**（[src/agentx_intent_judge/required_slots.json](src/agentx_intent_judge/required_slots.json) 与 `required_slots.py`）：
+  - 新增 `allow_disclosed_default` 能力与 `agent_asked_via` 字段（`ask_tool` / `disclosed_default` / `null`）。
+  - `crs.reproject`（重投影前确认坐标系）改为 `critical: false`、`allow_disclosed_default: true`：未先询问但在最终回复中明确说明所用坐标系判正确；未说明判非关键错误，不再触发 0 分一票否决。两份真实会话重放：缓冲会话 `4d73fc92` 由 `INTENT_FAIL_CRITICAL`（0 分）变为 `INTENT_PASS`（保留 1 个非关键 `crs.reproject` 错误）；导入会话 `6892a5d6` 仍为 `INTENT_UNDETERMINED`。
+- **执行观察与独立执行质量指标补齐**（`extract.py`、`execution.py`）：AgentX 提取器现在产出 `total_tool_calls`、`total_tool_results`、`failed_tool_results`、`tool_failure_rate`、`noop_or_placeholder_calls`、`recovered_after_failure`，完整接入共享 `execution_quality` 分级（良好 / 需关注 / 异常）与文本报告。
+- **批量评判、汇总与规则漂移防混算**（新增 `batch.py`，更新 `cli.py`）：
+  - CLI 新增 `summarize` 与 `batch` 子命令，自动校验 `required_slots.rules_sha256` 一致性（不一致默认拒绝汇总，需显式 `--allow-mixed-rules`），输出 JSON 与 Markdown 汇总报告。
+  - `judge` / `parse-reply` 使用旧 `.view.json` 时，若规则哈希缺失或与当前规则表不一致，向 stderr 打印漂移警告。
 
 ## 4.6（schema v6，总评按意图识别分分档）
 - 总评改为"关键问题优先，其余按分数分档"：有关键错误 → 不通过；有关键证据不足 → 无法判定；否则分数 ≥ 90 通过（有非关键未判定项时为"通过（含未判定项）"），60–90 部分通过，< 60 不通过。没有任何可判定检查点时无法判定或不适用。

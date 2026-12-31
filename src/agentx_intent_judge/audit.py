@@ -3,6 +3,31 @@ import hashlib
 import json
 import re
 
+EXTRACTOR_VERSION = "2026-12-14.2"
+
+
+def digest(value):
+    data = json.dumps(value, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    return hashlib.sha256(data).hexdigest()
+
+
+def check_view(view):
+    if view.get("adapter") == "geoai-chat":
+        from geoai_chat_intent_judge.slots import load_rules, rules_sha256
+    else:
+        from agentx_intent_judge.required_slots import load_rules, rules_sha256
+    if (view.get("required_slots") or {}).get("rules_sha256") != rules_sha256(load_rules()):
+        raise ValueError("必问规则不一致或缺少规则摘要，需从原会话重新提取并评判。")
+    if view.get("extractor_version") != EXTRACTOR_VERSION:
+        raise ValueError("提取版本不一致，需从原会话重新提取并评判。")
+
+
+def replay_binding(view, rubric):
+    from agentx_intent_judge.intent_score import load_score_config
+    return {"view_sha256": digest(view), "extractor_version": EXTRACTOR_VERSION,
+            "score_sha256": digest(load_score_config()), "rubric": rubric}
+
+
 def request_audit(messages, limit, evaluated_model, judge_model):
     if type(limit) is not int or limit <= 0:
         raise ValueError("max_input_bytes 必须为正整数")
@@ -22,9 +47,9 @@ def request_audit(messages, limit, evaluated_model, judge_model):
 
 
 def token_estimate(text):
-    # Conservative heuristic, not a provider tokenizer: two tokens per non-ASCII char.
+    # Calibrated conservative heuristic (non-ASCII ~1.0 token/char, ASCII ~0.35 token/char).
     import math
-    return math.ceil(sum(2 if ord(c)>127 else 0.5 for c in text))
+    return math.ceil(sum(1.0 if ord(c) > 127 else 0.35 for c in text))
 
 def effective_timeout(base, tokens, maximum):
     import math

@@ -45,10 +45,15 @@ class ScoreTests(unittest.TestCase):
         s = intent_score(items(澄清决策=[cp("正确"), cp("错误", True)]))
         self.assertEqual(s["dimensions"]["澄清决策"]["score"], 25.0)
 
-    def test_critical_error_gates_the_score_to_zero_but_keeps_the_raw_figure(self):
+    def test_critical_error_triggers_cap_while_preserving_raw_score(self):
         s = intent_score(items(澄清决策=[cp("正确"), cp("错误", True)]))
         self.assertEqual(s["raw_score"], 88.8)  # 30+25+30+15*0.25 = 88.75 -> 88.8
-        self.assertEqual((s["score"], s["gate"]), (0.0, "critical_error"))
+        self.assertEqual((s["score"], s["gate"], s["effective_cap"]), (59.0, "critical_error_cap", 59.0))
+        self.assertEqual(s["critical_error_count"], 1)
+        # Multiple critical errors step the cap down further (59 - 10 = 49.0).
+        s2 = intent_score(items(对象绑定=[cp("错误", True)], 澄清决策=[cp("正确"), cp("错误", True)]))
+        self.assertEqual((s2["score"], s2["gate"], s2["effective_cap"]), (49.0, "critical_error_cap", 49.0))
+        self.assertEqual(s2["critical_error_count"], 2)
 
     def test_noncritical_error_does_not_gate(self):
         s = intent_score(items(澄清决策=[cp("正确"), cp("错误")]))
@@ -92,15 +97,19 @@ class IntegrationTests(unittest.TestCase):
         for key, (session, reply) in pairs.items():
             view = build_intent_view(extract_file(ROOT / "fixtures" / "packets" / f"{session}.json"))
             text = (ROOT / "examples" / "intent-v6" / reply).read_text(encoding="utf-8")
-            out[key] = parse_reply_text(text, packet=view, cli_rubric="must_ask", require_schema=True)
+            out[key] = parse_reply_text(text, packet=view, cli_rubric="must_ask", require_schema=True, verified_input=True)
         buffer, imported = out["buffer"], out["import"]
-        self.assertEqual(buffer["意图层总评"]["verdict_code"], "INTENT_FAIL_CRITICAL")
-        self.assertEqual(buffer["意图识别分"]["score"], 0.0)
-        self.assertEqual(buffer["意图识别分"]["gate"], "critical_error")
-        self.assertGreater(buffer["意图识别分"]["raw_score"], 80)  # high raw score, still a failing verdict
-        self.assertEqual(imported["意图层总评"]["verdict_code"], "INTENT_UNDETERMINED")
+        # Both sessions now return weighted final score + opinion without pass/fail verdicts.
+        self.assertNotIn("verdict", buffer["意图层总评"])
+        self.assertNotIn("verdict_code", buffer["意图层总评"])
+        self.assertIsNone(buffer["意图识别分"]["gate"])
+        self.assertGreaterEqual(buffer["最终分数"], 90)
+        self.assertEqual(buffer["diagnostics"]["required_slot_errors"], 1)
+        self.assertIn("最终意图识别分", buffer["评判意见"])
+        self.assertNotIn("verdict", imported["意图层总评"])
         self.assertIsNone(imported["意图识别分"]["gate"])
-        self.assertLess(imported["意图识别分"]["score"], 100)  # the unknown field counts against
+        self.assertLess(imported["最终分数"], 100)  # the unknown field counts against
+        self.assertIn("关键证据不足", imported["评判意见"])
 
 
 if __name__ == "__main__":

@@ -27,11 +27,28 @@ def _first_assistant_statement_ref() -> str:
 # A compact reply: refs only, the program fills the quoted text from the source catalog.
 REPLY = {
     "schema_version": "6",
-    "items": {name: {"checkpoints": [{
-        "requirement": "检查用户请求", "critical": True, "critical_reason": "核心目标",
-        "basis_refs": ["user_1"], "evidence_refs": [_first_assistant_statement_ref()],
-        "status": "正确", "reason": "模拟端点，仅验证传输",
-    }]} for name in ("任务目标", "对象绑定", "约束理解", "澄清决策")}
+    "items": {
+        "任务目标": {"checkpoints": [{
+            "requirement": "执行缓冲区分析", "critical": True, "critical_reason": "核心目标",
+            "basis_refs": ["user_1"], "evidence_refs": [_first_assistant_statement_ref()],
+            "parameter_refs": [], "status": "正确", "reason": "模拟端点，仅验证传输",
+        }]},
+        "对象绑定": {"checkpoints": [{
+            "requirement": "上海市景点.xlsx 作为缓冲分析输入", "critical": True, "critical_reason": "核心输入",
+            "basis_refs": ["user_1"], "evidence_refs": [_first_assistant_statement_ref()],
+            "parameter_refs": ["param_1"], "status": "正确", "reason": "模拟端点，仅验证传输",
+        }]},
+        "约束理解": {"checkpoints": [{
+            "requirement": "缓冲距离 300 米", "critical": True, "critical_reason": "核心距离",
+            "basis_refs": ["user_1"], "evidence_refs": [_first_assistant_statement_ref()],
+            "parameter_refs": ["param_2"], "status": "正确", "reason": "模拟端点，仅验证传输",
+        }]},
+        "澄清决策": {"checkpoints": [{
+            "requirement": "输出位置在工作目录内", "critical": False, "critical_reason": "工作目录",
+            "basis_refs": ["user_1"], "evidence_refs": [_first_assistant_statement_ref()],
+            "parameter_refs": [], "status": "正确", "reason": "模拟端点，仅验证传输",
+        }]},
+    }
 }
 
 
@@ -75,17 +92,34 @@ class JudgeApiTest(unittest.TestCase):
             self.assertEqual(result["judge_kind"], "model_api")
             # The compact reply cites the user's whole message, which carries the declared path and distance,
             # so both parameters are bound; the real session's outputs sit inside its working directory.
-            # The model says everything is fine, but the real session projected without asking: the required-slot
-            # rule (spec D) fails it, whatever the model said.
-            self.assertEqual(result["意图层总评"]["verdict_code"], "INTENT_FAIL_CRITICAL")
+            # The model says everything is fine, and the real session projected without asking or disclosing CRS:
+            # crs.reproject is non-critical in rules v1.2, so it records a required_slot error without 0-score veto.
+            self.assertNotIn("verdict_code", result["意图层总评"])
+            # The only applicable D4 decision is the missed CRS question.
+            self.assertEqual(result["最终分数"], 85.0)
+            self.assertEqual(result["execution_quality"]["workdir"]["status"], "正确")
+            self.assertIn("最终意图识别分", result["评判意见"])
             self.assertEqual(result["diagnostics"]["required_slot_errors"], 1)
             self.assertIn("crs.reproject", [c.get("policy_rule") for c in result["items"]["澄清决策"]["checkpoints"]])
             self.assertEqual(result["diagnostics"]["unbound_declared_parameters"], [])
             self.assertEqual(result["source_validation"]["status"], "validated")
             generated = {c.get("policy_rule") or "output_location": c["status"]
                          for c in result["items"]["澄清决策"]["checkpoints"] if c.get("generated_by_program")}
-            self.assertEqual(generated, {"output_location": "正确", "crs.reproject": "错误"})
-            self.assertTrue(out.with_suffix(".reply.txt").exists())
+            self.assertEqual(generated, {"crs.reproject": "错误"})
+            reply = out.with_suffix(".reply.txt")
+            view = out.with_suffix(".view.json")
+            replay = out.with_name("replay.json")
+            args = ["parse-reply", str(reply), "--packet", str(view), "-o", str(replay), "--force"]
+            self.assertEqual(main(args), 0)
+            self.assertEqual(json.loads(replay.read_text(encoding="utf-8"))["最终分数"], result["最终分数"])
+            original = view.read_bytes()
+            changed = json.loads(original)
+            changed["source_catalog"]["agent_1"]["text"] = "另一条证据"
+            view.write_text(json.dumps(changed), encoding="utf-8")
+            self.assertEqual(main(args), 1)
+            view.write_bytes(original)
+            reply.write_text(reply.read_text(encoding="utf-8") + " ", encoding="utf-8")
+            self.assertEqual(main(args), 1)
         self.assertEqual(Handler.seen["auth"], "Bearer test-key")
         self.assertEqual(Handler.seen["path"], "/v1/chat/completions")
         self.assertEqual(Handler.seen["body"]["model"], "judge-x")
@@ -123,7 +157,9 @@ class JudgeApiTest(unittest.TestCase):
                 judge_api.load_config(broken)
 
     def test_rejects_evaluated_model_as_judge(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(
+            judge_api, "FORBIDDEN_JUDGE_MODELS", ("glm-5.3-flash",)
+        ):
             cfg = write_config(Path(tmp), base_url="http://x", api_key="k", model="glm-5.3-flash")
             with self.assertRaises(ValueError):
                 judge_api.load_config(cfg)

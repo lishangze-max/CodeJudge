@@ -4,9 +4,13 @@ from agentx_intent_judge.audit import request_audit
 
 class V6Tests(unittest.TestCase):
  def test_criticality(self):
-  self.assertEqual(summarize([{"status":"错误","critical":False}])["verdict"],"部分通过")
-  self.assertEqual(summarize([{"status":"证据不足","critical":False},{"status":"正确","critical":True}])["verdict"],"通过（含未判定项）")
-  self.assertEqual(summarize([{"status":"证据不足","critical":True}])["verdict"],"无法判定")
+  s1=summarize([{"status":"错误","critical":False}])
+  self.assertNotIn("verdict",s1)
+  self.assertEqual(s1["critical_error_count"],0)
+  s2=summarize([{"status":"证据不足","critical":False},{"status":"正确","critical":True}])
+  self.assertEqual(s2["critical_unknown_count"],0)
+  s3=summarize([{"status":"证据不足","critical":True}])
+  self.assertEqual(s3["critical_unknown_count"],1)
  def test_wrong_source_rejected(self):
   cat=source_catalog({"utterance":"用户需求","intent_evidence":[{"id":"e1","source":"assistant_statement","text":"代理计划"}]})
   cp={"requirement":"需求","basis":"代理计划","basis_refs":["e1"],"evidence":["代理计划"],"evidence_refs":["e1"],"critical":True,"critical_reason":"核心目标","status":"正确","reason":"依据"}
@@ -33,7 +37,9 @@ class V6IntegrationTests(unittest.TestCase):
   import json
   from agentx_intent_judge.parse_reply import parse_reply_text
   r=parse_reply_text(json.dumps(self.payload()),packet=self.packet(),cli_rubric="must_ask",require_schema=True)
-  self.assertEqual(r["意图层总评"]["verdict"],"通过")
+  self.assertEqual(r["最终分数"],100.0)
+  self.assertNotIn("verdict",r["意图层总评"])
+  self.assertIn("100.0",r["评判意见"])
   self.assertEqual(r["source_validation"]["status"],"validated")
  def test_no_packet_rejected(self):
   import json

@@ -9,6 +9,9 @@ authors = [{name = "AgentX intent judge"}]
 [project.scripts]
 agentx-intent-judge = "agentx_intent_judge.cli:main"
 
+[project.optional-dependencies]
+excel = ["openpyxl>=3.1"]
+
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
@@ -17,4 +20,5 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-agentx_intent_judge = ["prompts/judge-prompt.txt", "scoring.json", "required_slots.json", "intent_score.json"]
+"agentx_intent_judge.benchmark" = ["scoring_v51.json", "gis_v51.jsonl", "gis_v52.jsonl", "judge-prompt-gold.txt"]
+agentx_intent_judge = ["prompts/judge-prompt.txt", "prompts/judge-prompt-core.txt", "prompts/judge-prompt-supermap.txt", "prompts/judge-prompt-geoai-chat.txt", "scoring.json", "required_slots.json", "intent_score.json"]

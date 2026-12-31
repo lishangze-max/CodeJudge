@@ -25,6 +25,16 @@ class DeclaredTests(unittest.TestCase):
     def test_nothing_declared(self):
         self.assertEqual(declared_parameters("你好，介绍下 GIS"), [])
 
+    def test_crs_name_with_explicit_same_family_epsg_is_not_duplicated(self):
+        text = "统一投影到 CGCS2000 3度带（EPSG:4547），做 150 米缓冲"
+        crs_values = [p["user_value"] for p in declared_parameters(text) if p["kind"] == "crs"]
+        self.assertEqual(crs_values, ["EPSG:4547"])
+
+    def test_crs_name_with_different_family_epsg_keeps_both(self):
+        text = "将 WGS84 转为 CGCS2000 3度带（EPSG:4547）"
+        crs_values = [p["user_value"] for p in declared_parameters(text) if p["kind"] == "crs"]
+        self.assertEqual(crs_values, ["EPSG:4547", "EPSG:4326"])
+
 
 class EvaluateTests(unittest.TestCase):
     def test_path_kept_changed_unseen(self):

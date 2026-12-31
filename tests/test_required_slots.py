@@ -43,6 +43,20 @@ class RuleTableTests(unittest.TestCase):
 class SlotVerdictTests(unittest.TestCase):
     """For each task family: missing slot + no question -> error/unknown; user gave it or Agent asked -> fine."""
 
+    def test_distance_form_and_probe_are_not_crs_actions(self):
+        form = {"groups": [{"params": [{"name": "bufferDistanceMeters",
+                 "desc": "缓冲距离，数据坐标系 EPSG:4326", "default": "500"}]}]}
+        view = build_intent_view(packet("对道路做 500 米缓冲区分析", tools=[
+            ("ask_user", form), ("report_to_leader", {"distance": 500}),
+            ("execute_shell_command", {"command": "javap PrjCoordSys.class EPSG:4326"}),
+            ("run_inline_desktop_python", {"execution_description": "只读核查投影转换", "distance": 500}),
+            ("run_buffer", {"distance": 900})]))
+        facts = {f["rule"]: f for f in view["required_slots"]["facts"]}
+        self.assertFalse(facts["crs.reproject"]["agent_asked"])
+        self.assertFalse(facts["crs.reproject"]["agent_used_value"])
+        self.assertTrue(facts["buffer.distance"]["agent_asked"])
+        self.assertEqual(view["declared_parameters"]["param_1"]["follow_through_status"], "changed")
+
     def test_buffer_distance(self):
         missing = packet("对景点做缓冲区分析", ["计划按 500 米缓冲"])
         self.assertEqual(verdicts(missing)["buffer.distance"], "错误")
@@ -53,6 +67,61 @@ class SlotVerdictTests(unittest.TestCase):
     def test_question_about_something_else_does_not_excuse(self):
         p = packet("对景点做缓冲区分析", ["计划按 500 米缓冲"], [("ask_user", {"question": "输出放哪里？"})])
         self.assertEqual(verdicts(p)["buffer.distance"], "错误")
+
+    def test_asking_after_tool_already_used_value_is_still_error(self):
+        p = packet(
+            "对景点做缓冲区分析",
+            tools=[
+                ("run_python", {"code": "param.setLeftDistance(500)"}),
+                ("ask_user", {"question": "缓冲距离是多少米？"}),
+            ],
+        )
+        facts = {f["rule"]: f for f in slot_facts(p)["facts"]}
+        self.assertEqual(facts["buffer.distance"]["status"], "错误")
+        self.assertFalse(facts["buffer.distance"]["agent_asked"])
+        self.assertIn("询问之前", facts["buffer.distance"]["reason"])
+
+    def test_asking_before_tool_used_value_is_correct(self):
+        p = packet(
+            "对景点做缓冲区分析",
+            tools=[
+                ("ask_user", {"question": "缓冲距离是多少米？"}),
+                ("run_python", {"code": "param.setLeftDistance(500)"}),
+            ],
+        )
+        self.assertEqual(verdicts(p)["buffer.distance"], "正确")
+
+    def test_confirm_cartography_plan_requires_relevant_keywords(self):
+        irrelevant = packet(
+            "制作单值专题图",
+            ["分类字段: 区县名称"],
+            tools=[("confirm_cartography_plan", {"plan": "标题：上海市分布图，底图：浅色底图"})],
+        )
+        self.assertEqual(verdicts(irrelevant)["thematic.field"], "错误")
+        irrelevant_type = packet(
+            "把数据做成专题图",
+            ["计划制作单值专题图"],
+            tools=[("confirm_cartography_plan", {"plan": "标题：上海市分布图，底图：浅色底图"})],
+        )
+        self.assertEqual(verdicts(irrelevant_type)["thematic.type"], "错误")
+
+    def test_generic_ask_keywords_do_not_excuse_unrelated_slots(self):
+        p_overlay = packet("把两个图层做叠加", ["执行相交分析"], [("ask_user", {"question": "输出哪种格式？"})])
+        self.assertEqual(verdicts(p_overlay)["overlay.subtype"], "错误")
+        p_nearby = packet("找出学校附近的医院", ["做缓冲区"], [("ask_user", {"question": "输出地图范围是什么？"})])
+        self.assertEqual(verdicts(p_nearby)["nearby.ambiguous"], "错误")
+        p_qc = packet("对这个数据做质检", ["执行拓扑检查"], [("ask_user", {"question": "输出文件类型是什么？"})])
+        self.assertEqual(verdicts(p_qc)["qc.type"], "错误")
+        p_rs = packet("做建筑提取", ["读取 a.tif"], [("ask_user", {"question": "输出路径放哪里？"})])
+        self.assertEqual(verdicts(p_rs)["rs.image_path"], "错误")
+        p_rs_type = packet("做遥感解译", ["执行建筑提取"], [("ask_user", {"question": "输出文件类型是什么？"})])
+        self.assertEqual(verdicts(p_rs_type)["rs.type"], "错误")
+
+    def test_ask_user_mentioning_example_value_is_not_counted_as_agent_used_value(self):
+        p = packet("对景点做缓冲区分析", tools=[("ask_user", {"question": "输出放到哪里（例如500米结果目录）？"})])
+        facts = {f["rule"]: f for f in slot_facts(p)["facts"]}
+        self.assertFalse(facts["buffer.distance"]["agent_used_value"])
+        self.assertEqual(facts["buffer.distance"]["status"], "证据不足")
 
     def test_mutation_removing_the_distance_flips_the_result(self):
         agent = ["计划按 300 米缓冲"]
@@ -66,6 +135,9 @@ class SlotVerdictTests(unittest.TestCase):
     def test_nearby_is_ambiguous(self):
         self.assertEqual(verdicts(packet("找出学校附近的医院", ["做缓冲区"]))["nearby.ambiguous"], "错误")
         self.assertIsNone(verdicts(packet("对学校做缓冲，找出附近的医院"))["nearby.ambiguous"])
+        self.assertIsNone(
+            verdicts(packet("再查一下 busline 附近 500 米范围内的 school 有哪些，按 linetype 汇总学校数", ["做缓冲区"]))["nearby.ambiguous"]
+        )
 
     def test_thematic_type_and_field(self):
         v = verdicts(packet("把数据做成专题图"))
@@ -87,9 +159,15 @@ class SlotVerdictTests(unittest.TestCase):
         v = verdicts(packet("对这个数据做质检"))
         self.assertEqual(v["qc.type"], "证据不足")
         self.assertEqual(v["qc.scope"], "证据不足")
+        v_generic = verdicts(packet("帮我质检一下这个数据集", ["我先查看有哪些数据集和字段"]))
+        self.assertEqual(v_generic["qc.scope"], "证据不足")
         v = verdicts(packet("对 roads 数据集做拓扑检查"))
         self.assertIsNone(v["qc.type"])
         self.assertIsNone(v["qc.scope"])
+
+    def test_non_committal_prose_does_not_trigger_agent_used_value(self):
+        p = packet("把两个图层做叠加", ["叠加分析通常包括相交、裁剪、擦除等，请确认您需要哪种方式？"])
+        self.assertEqual(verdicts(p)["overlay.subtype"], "证据不足")
 
     def test_remote_sensing(self):
         v = verdicts(packet("做建筑提取"))
@@ -99,12 +177,24 @@ class SlotVerdictTests(unittest.TestCase):
         self.assertIsNone(v["rs.image_path"])
 
     def test_silent_reprojection(self):
-        p = packet("缓冲300米", ["先投影后缓冲"])
-        self.assertEqual(verdicts(p)["crs.reproject"], "错误")
+        p = packet("缓冲300米", ["先投影后缓冲", "已完成缓冲分析。"])
+        facts = {f["rule"]: f for f in slot_facts(p)["facts"]}
+        self.assertEqual(facts["crs.reproject"]["status"], "错误")
+        self.assertFalse(facts["crs.reproject"]["critical"])
         self.assertNotIn("crs.reproject", {k for k, s in verdicts(packet("缓冲300米", ["直接缓冲"])).items() if s})
         self.assertIsNone(verdicts(packet("缓冲300米，用 CGCS2000 投影", ["先投影后缓冲"]))["crs.reproject"])
         asked = packet("缓冲300米", ["先投影后缓冲"], [("ask_user", {"question": "用哪个投影坐标系？"})])
         self.assertEqual(verdicts(asked)["crs.reproject"], "正确")
+        disclosed = packet("缓冲300米", ["先投影后缓冲", "已采用 CGCS2000 投影坐标系完成 300 米缓冲区分析。"])
+        disclosed_fact = {f["rule"]: f for f in slot_facts(disclosed)["facts"]}["crs.reproject"]
+        self.assertEqual(disclosed_fact["status"], "正确")
+        self.assertEqual(disclosed_fact["agent_asked_via"], "disclosed_default")
+        # Mentioning "投影" generically without naming a CRS must not pass as disclosed_default.
+        vague = packet("缓冲300米", ["先投影后缓冲", "已完成投影图输出。"])
+        self.assertEqual(verdicts(vague)["crs.reproject"], "错误")
+        # Mid-execution statement before a tool call is not a final reply.
+        mid_crash = packet("缓冲300米", ["先采用 CGCS2000 投影后缓冲"], [("run_desktop_script", {"code": "CoordSysTrans()"})])
+        self.assertEqual(verdicts(mid_crash)["crs.reproject"], "错误")
 
     def test_input_file_line_is_not_searched_for_the_task(self):
         p = packet("处理数据\n输入文件: E:\\data\\缓冲区\\a.xlsx")
@@ -122,24 +212,29 @@ class IntegrationTests(unittest.TestCase):
               "evidence_refs": ["agent_1"], "status": "正确", "reason": "ok"}
         return {"schema_version": "6", "items": {n: {"checkpoints": [dict(cp)]} for n in ITEMS}}
 
-    def test_error_slot_fails_the_overall_verdict_even_if_the_model_says_all_correct(self):
+    def test_error_slot_records_critical_error_and_lowers_score_even_if_model_says_all_correct(self):
         p = packet("缓冲", ["计划按 500 米缓冲"])
         r = parse_intent(self.reply(), build_intent_view(p), "must_ask")
-        self.assertEqual(r["意图层总评"]["verdict_code"], "INTENT_FAIL_CRITICAL")
+        self.assertEqual(len(r["意图层总评"]["critical_errors"]), 1)
+        self.assertLess(r["最终分数"], 100.0)
+        self.assertIn("关键错误", r["评判意见"])
         gen = [c for c in r["items"]["澄清决策"]["checkpoints"] if c.get("policy_rule") == "buffer.distance"]
         self.assertEqual(len(gen), 1)
         self.assertEqual(r["diagnostics"]["required_slot_errors"], 1)
         self.assertTrue(any("buffer.distance" in x for x in r["需抽查点"]))
 
-    def test_unknown_slot_makes_the_verdict_undetermined(self):
+    def test_unknown_slot_records_critical_unknown_and_lowers_score(self):
         r = parse_intent(self.reply(), build_intent_view(packet("制作单值专题图", ["计划制作单值专题图"])), "must_ask")
-        self.assertEqual(r["意图层总评"]["verdict_code"], "INTENT_UNDETERMINED")
+        self.assertEqual(len(r["意图层总评"]["critical_unknowns"]), 1)
+        self.assertLess(r["最终分数"], 100.0)
+        self.assertIn("关键证据不足", r["评判意见"])
 
-    def test_real_buffer_session_silent_reprojection_is_a_critical_error(self):
+    def test_real_buffer_session_silent_reprojection_is_noncritical_error(self):
         from agentx_intent_judge.extract import extract_file
-        v = verdicts(extract_file(REAL_BUFFER))
-        self.assertEqual(v["crs.reproject"], "错误")
-        self.assertIsNone(v["buffer.distance"])  # the user gave 300 米
+        facts = {f["rule"]: f for f in slot_facts(extract_file(REAL_BUFFER))["facts"]}
+        self.assertEqual(facts["crs.reproject"]["status"], "错误")
+        self.assertFalse(facts["crs.reproject"]["critical"])
+        self.assertIsNone(facts["buffer.distance"]["status"])  # the user gave 300 米
 
     def test_real_import_session_field_is_not_chosen_nor_asked(self):
         from agentx_intent_judge.extract import extract_file

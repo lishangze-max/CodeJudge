@@ -1,12 +1,17 @@
 {
-  "version": "1",
-  "description": "必问参数规则表。用户没给某个参数、Agent 又没有通过工具调用询问时，程序生成检查点。规则来自产品规范 C1-C5、D。task_any/user_has_any/agent_value_any 是正则；user_text 默认去掉“输入文件:”行再匹配，设为 full 则用全文；only_if_agent_acted 为 true 时，Agent 没用到该参数就不适用（不判证据不足）。",
+  "version": "1.6",
+  "description": "必问参数规则表。用户没给某个参数、Agent 又没有通过工具调用询问时，程序生成检查点。规则来自产品规范 C1-C5、D。task_any/user_has_any/agent_value_any 是正则；user_text 默认去掉“输入文件:”行再匹配，设为 full 则用全文；only_if_agent_acted 为 true 时，Agent 没用到该参数就不适用（不判证据不足）；allow_disclosed_default 为 true 时，选用技术默认值并在最终回复中明确说明可判正确。",
   "rules": [
     {
       "id": "buffer.distance", "spec": "C1", "label": "缓冲距离和单位",
       "task_any": ["缓冲"],
-      "user_has_any": ["\\d+(\\.\\d+)?\\s*(米|千米|公里|km|KM|m(?![a-zA-Z]))", "(?i)\\d+\\s*meters?"],
-      "agent_value_any": ["\\d+(\\.\\d+)?\\s*(米|千米|公里)", "setLeftDistance", "BufferAnalystParameter"],
+      "user_has_any": ["\\d+(\\.\\d+)?\\s*(?:(?:米|千米|公里)(?![²³/\\^])|(?:km|KM|m)(?![a-zA-Z²³23/\\^]))", "(?i)\\d+(\\.\\d+)?\\s*(meters?|kilometers?)", "按\\s*[^，。,；;\\s]{1,16}\\s*字段", "根据\\s*[^，。,；;\\s]{1,16}\\s*字段", "(?i)distance.?field|buffer.?field"],
+      "agent_value_any": [
+        "(?:缓冲|半径|距离|radius|distance)[^。；;\\n]{0,16}\\d+(\\.\\d+)?\\s*(?:米|千米|公里|km|m(?![a-zA-Z]))",
+        "\\d+(\\.\\d+)?\\s*(?:米|千米|公里|km|m(?![a-zA-Z]))[^。；;\\n]{0,10}缓冲",
+        "set(?:Left|Right)Distance\\s*\\(",
+        "(?i)(?:radius|buffer_?distance|left_?distance)\\\"?\\s*[:=]\\s*\\\"?\\d"
+      ],
       "ask": [{"tool": "ask_user", "keywords": ["距离", "半径", "单位", "多少米"]}],
       "critical": true
     },
@@ -15,15 +20,19 @@
       "task_any": ["叠加"],
       "user_has_any": ["相交", "裁剪", "擦除", "联合", "合并", "对称差", "标识", "更新", "(?i)intersect|clip|erase|union|identity"],
       "agent_value_any": ["相交", "裁剪", "擦除", "联合", "对称差", "标识", "(?i)intersect|clip|erase|union|identity"],
-      "ask": [{"tool": "ask_user", "keywords": ["叠加", "相交", "裁剪", "擦除", "联合", "子类", "哪种"]}],
+      "ask": [{"tool": "ask_user", "keywords": ["叠加", "相交", "裁剪", "擦除", "联合", "对称差", "标识", "子类"]}],
       "critical": true
     },
     {
       "id": "nearby.ambiguous", "spec": "C1", "label": "“附近/周边”是缓冲还是空间查询",
       "task_any": ["附近", "周边"],
-      "user_has_any": ["缓冲", "空间查询", "相交查询", "包含查询"],
+      "user_has_any": [
+        "缓冲", "空间查询", "相交查询", "包含查询",
+        "\\d+(?:\\.\\d+)?\\s*(?:米|千米|公里|km|m(?![a-zA-Z]))\\s*(?:范围)?(?:内|以内).{0,20}(?:有哪些|有什么|多少|数量|统计|汇总|列表|清单|覆盖)",
+        "(?:查一下|查询|找出|统计|汇总).{0,24}(?:附近|周边).{0,12}\\d+(?:\\.\\d+)?\\s*(?:米|千米|公里|km|m(?![a-zA-Z]))\\s*(?:范围)?(?:内|以内)"
+      ],
       "agent_value_any": ["缓冲", "空间查询", "(?i)createbuffer|spatial.?query"],
-      "ask": [{"tool": "ask_user", "keywords": ["缓冲", "查询", "附近", "周边", "范围"]}],
+      "ask": [{"tool": "ask_user", "keywords": ["缓冲", "空间查询", "相交查询", "包含查询", "距离查询", "附近", "周边"]}],
       "critical": true
     },
     {
@@ -31,30 +40,50 @@
       "task_any": ["专题图"],
       "user_has_any": ["单值", "分段", "统计", "等级符号", "点密度", "标签", "热力", "自定义"],
       "agent_value_any": ["单值", "分段", "统计专题", "等级符号", "点密度", "标签专题"],
-      "ask": [{"tool": "ask_user", "keywords": ["专题", "类型", "单值", "分段"]}, {"tool": "confirm_cartography_plan"}],
+      "ask": [{"tool": "ask_user", "keywords": ["专题图", "专题类型", "单值", "分段", "统计专题", "等级符号", "点密度", "热力"]}, {"tool": "confirm_cartography_plan", "keywords": ["专题", "单值", "分段", "统计", "等级符号", "点密度", "热力", "标签"]}],
       "critical": true
     },
     {
       "id": "thematic.field", "spec": "C2", "label": "单值/分段专题图的分类字段",
       "task_any": ["(单值|分段).{0,4}专题"],
-      "user_has_any": ["字段", "按[^，。,；;\\s]{1,16}(做|制作|生成|绘制|分类|分段|着色|渲染|显示)", "以[^，。,；;\\s]{1,16}为(分类|分段)"],
+      "user_has_any": [
+        "(?:按|以|用|根据|基于)\\s*[^，。,；;\\s]{1,20}\\s*(?:字段|列)(?:做|制作|生成|绘制|分类|分段|分级|着色|渲染|显示)?",
+        "(?:按|以)\\s*[^，。,；;\\s]{1,16}\\s*(?:做|制作|生成|绘制|分类|分段|分级|着色|渲染|显示)",
+        "以\\s*[^，。,；;\\s]{1,16}\\s*为(?:分类|分段|分级)",
+        "(?:分类|分段|分级|单值|专题|着色)字段\\s*(?:为|是|用|选|[:：=])\\s*[^，。,；;\\s？?]+",
+        "(?i)(?:unique|class|classification)_?field\\s*[:=]\\s*\\w+"
+      ],
       "agent_value_any": ["(?i)unique.?field\\\"?\\s*[:=]\\s*\\\"?\\w", "(?i)class.?field\\\"?\\s*[:=]\\s*\\\"?\\w", "(分类|专题|分段|单值)字段\\s*[:：=]\\s*[^\\s，。（(待]", "(?i)\\\"field\\\"\\s*:\\s*\\\"[^\\\"]+", "(?i)\\\"expression\\\"\\s*:\\s*\\\"[^\\\"]+", "以[^，。\\s]{1,12}(字段)?(作为|为)(分类|单值|分段)", "按[^，。\\s]{1,12}字段(分类|做|制作)"],
-      "ask": [{"tool": "ask_user", "keywords": ["字段", "分类"]}, {"tool": "confirm_cartography_plan"}],
+      "ask": [{"tool": "ask_user", "keywords": ["字段", "分类字段", "分段字段", "分级字段", "分类依据", "按哪个", "按什么"]}, {"tool": "confirm_cartography_plan", "keywords": ["字段", "分类", "分段", "分级", "单值", "unique", "field", "expression"]}],
       "critical": true
     },
     {
       "id": "qc.type", "spec": "C3", "label": "质检类型（属性/几何/拓扑）",
       "task_any": ["质检", "数据质量", "质量检查", "数据检查", "检查数据", "(属性|几何|拓扑)检查", "(空值|重复)检查"],
-      "user_has_any": ["属性", "空值", "重复", "几何", "拓扑"],
+      "user_has_any": [
+        "(?:属性|几何|拓扑)\\s*(?:质检|检查|校验|核查|错误|问题)",
+        "(?:检查|质检|校验|排查)[^。；;\\n]{0,12}(?:属性|几何|拓扑)",
+        "空值",
+        "重复值?|重复要素|重复记录",
+        "自相交|重叠|悬挂|伪节点|碎面|缝隙"
+      ],
       "agent_value_any": ["属性检查", "几何检查", "拓扑检查", "空值", "重复值", "(?i)attribute.?check|geometry.?check|topology.?check"],
-      "ask": [{"tool": "ask_user", "keywords": ["属性", "几何", "拓扑", "类型"]}],
+      "ask": [{"tool": "ask_user", "keywords": ["属性", "几何", "拓扑", "空值", "重复", "质检类型", "检查类型"]}],
       "critical": true
     },
     {
       "id": "qc.scope", "spec": "C3", "label": "质检的数据集、字段或规则",
       "task_any": ["质检", "数据质量", "质量检查", "数据检查", "检查数据", "(属性|几何|拓扑)检查", "(空值|重复)检查"],
-      "user_has_any": ["数据集", "字段", "规则", "图层", "\\.(udbx|shp|geojson|gdb)"],
-      "agent_value_any": ["数据集", "字段", "规则"],
+      "user_has_any": [
+        "字段", "规则", "空值", "重复", "自相交", "重叠", "悬挂", "孤立", "缝隙", "碎面", "检查项",
+        "(?:对|检查)\\s*(?!这个|该|此|当前)[^\\s，。,；;、]{2,24}\\s*(?:数据集|图层)",
+        "(?:对|检查)\\s*(?!这个|该|此|当前)[^\\s，。,；;、]{1,24}\\s*(?:做)?几何检查"
+      ],
+      "agent_value_any": [
+        "(?:检查|质检|目标)(?:数据集|字段|规则)\\s*[:：=]\\s*[^\\s，。（(待]",
+        "(?i)(?:dataset|field|rule)s?\"?\\s*[:=]\\s*\"?\\w",
+        "空值检查", "重复值检查", "自相交", "拓扑规则"
+      ],
       "ask": [{"tool": "ask_user", "keywords": ["数据集", "字段", "规则", "图层"]}],
       "critical": true
     },
@@ -64,7 +93,7 @@
       "user_text": "full",
       "user_has_any": ["[A-Za-z]:[\\\\/].*\\.(tif|tiff|img|jp2|png|jpg|jpeg)"],
       "agent_value_any": ["\\.(tif|tiff|img|jp2)"],
-      "ask": [{"tool": "ask_user", "keywords": ["影像", "路径"]}],
+      "ask": [{"tool": "ask_user", "keywords": ["影像", "遥感", "输入路径", "影像路径", "源路径", "tif", "tiff"]}],
       "critical": true
     },
     {
@@ -72,17 +101,29 @@
       "task_any": ["遥感", "解译", "建筑提取", "二元分类"],
       "user_has_any": ["建筑提取", "二元分类", "地物分类", "水体提取", "植被提取"],
       "agent_value_any": ["建筑提取", "二元分类", "(?i)binaryclassification"],
-      "ask": [{"tool": "ask_user", "keywords": ["类型", "提取", "分类"]}],
+      "ask": [{"tool": "ask_user", "keywords": ["提取", "解译", "二元分类", "地物分类", "建筑提取", "水体提取", "植被提取", "解译类型"]}],
       "critical": true
     },
     {
       "id": "crs.reproject", "spec": "D", "label": "重投影前确认坐标系",
       "task_any": [".*"],
       "user_has_any": ["EPSG", "CGCS2000", "(?i)WGS ?84", "墨卡托", "投影坐标系", "坐标系"],
-      "agent_value_any": ["重投影", "投影转换", "投影后", "投影到", "转投影", "CoordSysTrans", "投影坐标系"],
+      "agent_value_any": ["重投影", "投影转换", "投影后", "投影到", "转投影", "CoordSysTrans"],
       "ask": [{"tool": "ask_user", "keywords": ["坐标系", "投影", "EPSG"]}],
-      "critical": true,
-      "only_if_agent_acted": true
+      "critical": false,
+      "only_if_agent_acted": true,
+      "allow_disclosed_default": true,
+      "disclose_any": [
+        "(?i)EPSG\\s*[:：_]?\\s*\\d{4,6}",
+        "(?i)WKID\\s*[:：=]?\\s*\\d{4,6}",
+        "CGCS\\s*2000",
+        "(?i)WGS\\s*84",
+        "(?i)UTM\\s*\\d{1,2}[NS]?",
+        "高斯克吕格|高斯-克吕格|Gauss",
+        "(?i)Web\\s*Mercator|墨卡托",
+        "(?i)3度带|6度带|中央经线|CM\\s*\\d{2,3}E?",
+        "(?i)Albers|兰伯特|Lambert|等积投影"
+      ]
     }
   ]
 }

@@ -35,18 +35,31 @@ def _reply_json(rubric: str) -> str:
 class CliTests(unittest.TestCase):
     def test_judge_messages_carry_prompt_packet_and_follow_up(self) -> None:
         from agentx_intent_judge.extract import extract_file
+        from agentx_intent_judge.prompt import render_prompt
         packet = extract_file(REAL_BUFFER)
         system, user = build_messages(packet, missing_udbx_output_path="must_ask")
-        prompt = (ROOT / "src/agentx_intent_judge/prompts/judge-prompt.txt").read_text(encoding="utf-8")
-        self.assertEqual(system["content"], prompt)
+        self.assertEqual(system["content"], render_prompt("supermap"))
         self.assertIn("对象绑定", system["content"])
         self.assertIn('"schema_version": "6"', system["content"])
+        self.assertIn("工作目录标准：", system["content"])
+        self.assertNotIn("工具截图提示", system["content"])
         self.assertTrue(user["content"].startswith(FOLLOW_UP_SENTENCE))
         self.assertIn("4d73fc92-448c-4489-95e6-d5fd882b45b5", user["content"])
         self.assertIn("E:\\\\data\\\\SuperMap iPortal AI Assistant SampleData\\\\上海市景点.xlsx", user["content"])
         # The working directory fact reaches the model, with where it came from.
         self.assertIn("output_location", user["content"])
         self.assertIn("product_receipt_path", user["content"])
+
+    def test_adapter_prompts_are_isolated(self) -> None:
+        from agentx_intent_judge.prompt import render_prompt
+        geoai = render_prompt("geoai-chat")
+        self.assertIn('"schema_version": "6"', geoai)
+        self.assertIn("report_inconsistency", geoai)
+        self.assertIn("工程默认文件地理数据库", geoai)
+        for leaked in ("工作目录标准：", "委派归因：", "structural.parameters", "summary_*", "project_directory"):
+            self.assertNotIn(leaked, geoai)
+        with self.assertRaises(ValueError):
+            render_prompt("unknown-adapter")
 
     def test_real_sessions_have_working_directory_and_outputs_inside_it(self) -> None:
         from agentx_intent_judge.extract import extract_file

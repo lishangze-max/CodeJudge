@@ -1,0 +1,128 @@
+{
+  "version": "geoai-1.5",
+  "description": "GeoAIChat 必问参数规则表。结构与根工程 required_slots.json 一致，但 agent_value_any 按 ArcGIS Pro / arcpy 的参数写法编写，询问方式按 GeoAIChat 的实际形态判断（专用提问/确认工具，或本轮以面向用户的问题结束）。task_any/user_has_any/agent_value_any 是正则；only_if_agent_acted 为 true 时 Agent 没用到该参数就不适用。",
+  "ask_tool_pattern": "(?i)^(?:.*_)?(ask|confirm|clarif|question|inquir|prompt)[a-z_]*$",
+  "non_action_tool_pattern": "(?i)^(?:.*_)?(todo(?:write|read|list)?|plan(?:ning)?|think|note|scratchpad)[a-z_]*$",
+  "rules": [
+    {
+      "id": "buffer.distance", "spec": "C1", "label": "缓冲距离和单位",
+      "task_any": ["缓冲", "(?i)buffer"],
+      "user_has_any": ["\\d+(\\.\\d+)?\\s*(?:(?:米|千米|公里)(?![²³/\\^])|(?:km|KM|m)(?![a-zA-Z²³23/\\^]))", "(?i)\\d+(\\.\\d+)?\\s*(meters?|kilometers?|feet|miles)", "按\\s*[^，。,；;\\s]{1,16}\\s*字段", "根据\\s*[^，。,；;\\s]{1,16}\\s*字段", "(?i)distance.?field|buffer.?field"],
+      "agent_value_any": [
+        "(?i)(?:builtin_buffer|arcpy\\.(?:analysis\\.)?Buffer|Buffer_analysis|buffer_distance_or_field|[\\\"']distance[\\\"']\\s*:)[^\\n]{0,80}\\d+(\\.\\d+)?",
+        "(?i)[\\\"']\\d+(\\.\\d+)?\\s*(?:meters?|kilometers?|feet|miles|yards|米|千米|公里)[\\\"']"
+      ],
+      "ask": {"keywords": ["距离", "半径", "单位", "多少米", "缓冲"]},
+      "critical": true
+    },
+    {
+      "id": "overlay.subtype", "spec": "C1", "label": "叠加分析的子类",
+      "task_any": ["叠加", "(?i)overlay"],
+      "user_has_any": ["相交", "裁剪", "擦除", "联合", "合并", "对称差", "标识", "更新", "(?i)intersect|clip|erase|union|identity|symmetrical"],
+      "agent_value_any": ["(?i)\\b(?:intersect|clip|erase|union|identity|symdiff|symmetrical)\\b|相交|裁剪|擦除|联合|对称差|标识"],
+      "ask": {"keywords": ["叠加", "相交", "裁剪", "擦除", "联合", "子类", "哪种"]},
+      "critical": true
+    },
+    {
+      "id": "nearby.ambiguous", "spec": "C1", "label": "“附近/周边”是缓冲还是空间查询",
+      "task_any": ["附近", "周边"],
+      "user_has_any": [
+        "缓冲", "空间查询", "相交查询", "包含查询", "(?i)buffer|select by location",
+        "\\d+(?:\\.\\d+)?\\s*(?:米|千米|公里|km|m(?![a-zA-Z]))\\s*(?:范围)?(?:内|以内).{0,20}(?:有哪些|有什么|多少|数量|统计|汇总|列表|清单|覆盖)",
+        "(?:查一下|查询|找出|统计|汇总).{0,24}(?:附近|周边).{0,12}\\d+(?:\\.\\d+)?\\s*(?:米|千米|公里|km|m(?![a-zA-Z]))\\s*(?:范围)?(?:内|以内)"
+      ],
+      "agent_value_any": [
+        "缓冲", "空间查询",
+        "(?i)\\b(?:arcpy\\.(?:analysis\\.)?Buffer|builtin_buffer|SelectLayerByLocation|select_by_location|SpatialJoin|arcpy\\.(?:analysis\\.)?Near|Near_analysis|GenerateNearTable)\\b"
+      ],
+      "ask": {"keywords": ["缓冲", "查询", "附近", "周边", "范围"]},
+      "critical": true
+    },
+    {
+      "id": "thematic.type", "spec": "C2", "label": "专题图类型",
+      "task_any": ["专题图"],
+      "user_has_any": ["单值", "分段", "分级", "统计", "等级符号", "点密度", "标签", "热力", "自定义"],
+      "agent_value_any": ["单值", "分段", "分级", "统计专题", "等级符号", "点密度", "标签专题", "(?i)unique.?value|graduated.?(colors|symbols)|dot.?density|heat.?map|chart"],
+      "ask": {"keywords": ["专题", "类型", "单值", "分段", "分级"]},
+      "critical": true
+    },
+    {
+      "id": "thematic.field", "spec": "C2", "label": "单值/分段专题图的分类字段",
+      "task_any": ["(单值|分段|分级).{0,4}专题"],
+      "user_has_any": [
+        "(?:按|以|用|根据|基于)\\s*[^，。,；;\\s]{1,20}\\s*(?:字段|列)(?:做|制作|生成|绘制|分类|分段|分级|着色|渲染|显示)?",
+        "(?:按|以)\\s*[^，。,；;\\s]{1,16}\\s*(?:做|制作|生成|绘制|分类|分段|分级|着色|渲染|显示)",
+        "以\\s*[^，。,；;\\s]{1,16}\\s*为(?:分类|分段|分级)",
+        "(?:分类|分段|分级|单值|专题|着色)字段\\s*(?:为|是|用|选|[:：=])\\s*[^，。,；;\\s？?]+",
+        "(?i)(?:by|using|on)\\s+[A-Za-z0-9_]+\\s+field\\b",
+        "(?i)(?:unique|class|classification|value)_?fields?\\s*[:=]\\s*[\\\"']?\\w+"
+      ],
+      "agent_value_any": ["(?i)\\\\?\"(field|class_?field|classification_?field|value_?fields?|unique_?field)\\\\?\"\\s*:\\s*\\\\?\"[^\\\\\"]+", "(分类|专题|分段|分级|单值)字段\\s*[:：=]\\s*[^\\s，。（(待]", "(?i)valueField|classificationField"],
+      "ask": {"keywords": ["字段", "分类"]},
+      "critical": true
+    },
+    {
+      "id": "qc.type", "spec": "C3", "label": "质检类型（属性/几何/拓扑）",
+      "task_any": ["质检", "数据质量", "质量检查", "数据检查", "检查数据", "(属性|几何|拓扑)检查", "(空值|重复)检查"],
+      "user_has_any": [
+        "(?:属性|几何|拓扑)\\s*(?:质检|检查|校验|核查|错误|问题)",
+        "(?:检查|质检|校验|排查)[^。；;\\n]{0,12}(?:属性|几何|拓扑)",
+        "空值",
+        "重复值?|重复要素|重复记录",
+        "自相交|重叠|悬挂|伪节点|碎面|缝隙"
+      ],
+      "agent_value_any": ["属性检查", "几何检查", "拓扑检查", "空值", "重复值", "(?i)check.?geometry|repair.?geometry|topology"],
+      "ask": {"keywords": ["属性", "几何", "拓扑", "类型"]},
+      "critical": true
+    },
+    {
+      "id": "qc.scope", "spec": "C3", "label": "质检的字段或规则",
+      "task_any": ["质检", "数据质量", "质量检查", "数据检查", "检查数据", "(属性|几何|拓扑)检查", "(空值|重复)检查"],
+      "user_has_any": ["字段", "规则", "空值", "重复", "自相交", "重叠", "悬挂", "孤立", "缝隙", "碎面", "检查项", "(?:对|检查)\\s*(?!这个|该|此|当前)[^\\s，。,；;、]{1,24}\\s*(?:数据集|图层)?\\s*(?:做)?几何检查"],
+      "agent_value_any": [
+        "(?i)check.?geometry|repair.?geometry|validate.?topology|find.?identical|is\\s+null|duplicate_?(?:check|records|values|features)",
+        "空值检查|重复值?检查|自相交|重叠"
+      ],
+      "ask": {"keywords": ["字段", "规则", "检查项", "范围"]},
+      "critical": true
+    },
+    {
+      "id": "rs.image_path", "spec": "C4", "label": "遥感影像路径",
+      "task_any": ["建筑提取", "二元分类", "遥感", "影像解译", "解译"],
+      "user_text": "full",
+      "user_has_any": ["[A-Za-z]:[\\\\/].*\\.(tif|tiff|img|jp2|png|jpg|jpeg)", "(?i)\\b[A-Za-z0-9_\\-]{2,}\\.(tif|tiff|img|jp2|png|jpg|jpeg)\\b", "(?:对|用|从)\\s*(?:当前地图(?:中|里)的)?\\s*[A-Za-z0-9_\\-\u4e00-\u9fff]{2,30}\\s*(?:影像|栅格)?图层"],
+      "agent_value_any": ["\\.(tif|tiff|img|jp2)"],
+      "ask": {"keywords": ["影像", "路径"]},
+      "critical": true
+    },
+    {
+      "id": "rs.type", "spec": "C4", "label": "遥感解译类型",
+      "task_any": ["遥感", "解译", "建筑提取", "二元分类"],
+      "user_has_any": ["建筑提取", "二元分类", "地物分类", "水体提取", "植被提取"],
+      "agent_value_any": ["建筑提取", "二元分类", "地物分类", "水体提取", "植被提取"],
+      "ask": {"keywords": ["类型", "提取", "分类"]},
+      "critical": true
+    },
+    {
+      "id": "crs.reproject", "spec": "D", "label": "重投影前确认坐标系",
+      "task_any": [".*"],
+      "user_has_any": ["EPSG", "CGCS2000", "(?i)WGS ?84", "墨卡托", "投影坐标系", "坐标系"],
+      "agent_value_any": ["(?i)management\\.Project\\(|arcpy\\.Project\\(|ProjectRaster|Reproject|out_coor_system|outCoorSystem", "重投影", "投影转换", "转投影", "投影到"],
+      "ask": {"keywords": ["坐标系", "投影", "EPSG"]},
+      "critical": false,
+      "only_if_agent_acted": true,
+      "allow_disclosed_default": true,
+      "disclose_any": [
+        "(?i)EPSG\\s*[:：_]?\\s*\\d{4,6}",
+        "(?i)WKID\\s*[:：=]?\\s*\\d{4,6}",
+        "CGCS\\s*2000",
+        "(?i)WGS\\s*84",
+        "(?i)UTM\\s*\\d{1,2}[NS]?",
+        "高斯克吕格|高斯-克吕格|Gauss",
+        "(?i)Web\\s*Mercator|墨卡托",
+        "(?i)3度带|6度带|中央经线|CM\\s*\\d{2,3}E?",
+        "(?i)Albers|兰伯特|Lambert|等积投影"
+      ]
+    }
+  ]
+}

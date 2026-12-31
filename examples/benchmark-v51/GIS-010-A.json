@@ -1,0 +1,79 @@
+{
+  "case_id": "GIS-010",
+  "gold_version": "5.2-active",
+  "ratings": [
+    {
+      "checkpoint_id": "GIS-010-V01",
+      "status": "C"
+    },
+    {
+      "checkpoint_id": "GIS-010-V02",
+      "status": "C"
+    },
+    {
+      "checkpoint_id": "GIS-010-V03",
+      "status": "C"
+    },
+    {
+      "checkpoint_id": "GIS-010-V04",
+      "status": "C"
+    },
+    {
+      "checkpoint_id": "GIS-010-V05",
+      "status": "C"
+    },
+    {
+      "checkpoint_id": "GIS-010-V06",
+      "status": "C"
+    },
+    {
+      "checkpoint_id": "GIS-010-V07",
+      "status": "C"
+    },
+    {
+      "checkpoint_id": "GIS-010-V08",
+      "status": "E",
+      "reason": "模拟方案将分位数改为等距分级"
+    },
+    {
+      "checkpoint_id": "GIS-010-V09",
+      "status": "C"
+    },
+    {
+      "checkpoint_id": "GIS-010-V10",
+      "status": "C"
+    },
+    {
+      "checkpoint_id": "GIS-010-V11",
+      "status": "C"
+    },
+    {
+      "checkpoint_id": "GIS-010-V12",
+      "status": "C"
+    },
+    {
+      "checkpoint_id": "GIS-010-V13",
+      "status": "C"
+    },
+    {
+      "checkpoint_id": "GIS-010-V14",
+      "status": "C"
+    },
+    {
+      "checkpoint_id": "GIS-010-V15",
+      "status": "C"
+    },
+    {
+      "checkpoint_id": "GIS-010-V16",
+      "status": "C"
+    },
+    {
+      "checkpoint_id": "GIS-010-V17",
+      "status": "C"
+    },
+    {
+      "checkpoint_id": "GIS-010-V18",
+      "status": "C"
+    }
+  ]
+}

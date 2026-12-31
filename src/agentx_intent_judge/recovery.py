@@ -3,7 +3,7 @@ import copy
 import json
 
 from agentx_intent_judge.intent_v6 import (
-    ITEMS, ReferenceProblem, expand_compact, source_catalog, validate_checkpoint,
+    ITEMS, ReferenceProblem, expand_compact, source_catalog, validate_checkpoint, validate_parameter_refs,
 )
 
 PREVIEW_CHARS = 100
@@ -37,6 +37,7 @@ def sanitize_reply(payload, packet):
                 raise ValueError("检查点结构错误")
             try:
                 validate_checkpoint(cp, catalog)
+                validate_parameter_refs(name, cp, packet)
             except ReferenceProblem as exc:
                 if not users:
                     raise ValueError("没有用户来源，不能恢复") from exc

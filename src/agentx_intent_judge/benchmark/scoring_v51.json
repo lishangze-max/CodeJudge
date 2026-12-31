@@ -1,0 +1,11 @@
+{
+  "version": "5.1",
+  "weights": {"L1": 3, "L2": 2, "L3": 1},
+  "coverage": {
+    "pair": 0.90,
+    "batch": 0.90,
+    "category": 0.80,
+    "dimension": 0.80,
+    "review_gap": 0.05
+  }
+}

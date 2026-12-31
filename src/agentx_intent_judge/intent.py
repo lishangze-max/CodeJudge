@@ -1,8 +1,8 @@
 """Pure intent checkpoint scoring; legacy weighted scores remain version isolated."""
 from collections import Counter
 from agentx_intent_judge.execution import execution_summary
+from agentx_intent_judge.dimensions import DIMENSIONS as ITEMS
 
-ITEMS = ("任务目标", "对象绑定", "约束理解", "澄清决策")
 STATUSES = ("正确", "错误", "证据不足", "不适用")
 
 def summarize(checkpoints):

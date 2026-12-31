@@ -1,7 +1,9 @@
 {
-  "version": "2",
+  "version": "5",
   "weights": {"任务目标": 30, "对象绑定": 25, "约束理解": 30, "澄清决策": 15},
   "critical_multiplier": 3,
-  "bands": {"pass": 90, "partial": 60, "calibrated": false},
-  "note": "初始权重和分档阈值，未经人工标注校准。有关键错误或关键证据不足时不看分数，直接不通过或无法判定。分数是总评的依据之一，不是准确率。"
+  "critical_error_cap": 59.0,
+  "additional_critical_penalty": 10.0,
+  "min_comparison_coverage": 0.8,
+  "note": "初始权重，未经人工标注校准。输出最终加权分（含关键错误封顶惩罚）、已核实分与评判意见，不判定通不通过。"
 }

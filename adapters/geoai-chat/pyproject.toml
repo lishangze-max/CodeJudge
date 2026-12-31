@@ -1,0 +1,16 @@
+[project]
+name = "geoai-chat-intent-judge"
+version = "0.1.0"
+description = "ArcGIS Pro GeoAIChat adapter for the CodeJudge intent scorer"
+requires-python = ">=3.10"
+dependencies = ["agentx-intent-judge==0.1.0"]
+
+[project.scripts]
+geoai-chat-intent-judge = "geoai_chat_intent_judge.__main__:main"
+
+[tool.setuptools.package-data]
+geoai_chat_intent_judge = ["required_slots.json"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"

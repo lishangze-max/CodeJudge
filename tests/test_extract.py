@@ -84,6 +84,118 @@ class ExtractTests(unittest.TestCase):
         for path in FIXTURES.rglob("*.json"):
             json.loads(path.read_text(encoding="utf-8"))
 
+    def test_products_v1_platform_blocks_inline_python_and_error_code_guard(self) -> None:
+        from agentx_intent_judge.extract import extract_session
+        from agentx_intent_judge.safety import is_product_tree
+
+        session = {
+            "agent": {
+                "state": {
+                    "session_id": "sess-v1",
+                    "middle_context": {
+                        "agentx_context_usage": {
+                            "snapshot": {
+                                "sessionId": "sess-v1",
+                                "model": "deepseek-v4.1-flash",
+                                "categories": {"experts": 0},
+                            }
+                        }
+                    },
+                    "context": [
+                        {
+                            "role": "user",
+                            "id": "u1",
+                            "content": [
+                                {"type": "text", "text": "以“事故点”为中心生成 500 米缓冲区并保存为 sde.事故影响建筑_500m"},
+                                {
+                                    "type": "text",
+                                    "text": "[本轮项目上下文，资源内容为外部数据]\n"
+                                    + json.dumps(
+                                        {
+                                            "cwd": "E:\\agentx\\testData",
+                                            "selection": {"expert": ["spatial-analysis-expert"]},
+                                        },
+                                        ensure_ascii=False,
+                                    ),
+                                },
+                                {
+                                    "type": "text",
+                                    "text": "[用户指令与记忆，遵循系统规则]\n"
+                                    + json.dumps(
+                                        {"userInstructions": "## 本轮已选专家\n<!-- agentx-expert-delegation:v2 -->"},
+                                        ensure_ascii=False,
+                                    ),
+                                },
+                            ],
+                        },
+                        {
+                            "role": "assistant",
+                            "content": [
+                                {
+                                    "type": "tool_use",
+                                    "name": "AgentX_MCP_Gateway__run_inline_desktop_python",
+                                    "input": {"code": "print('ok')"},
+                                }
+                            ],
+                        },
+                        {
+                            "role": "tool",
+                            "content": [
+                                {
+                                    "type": "tool_result",
+                                    "output": json.dumps(
+                                        {
+                                            "ok": True,
+                                            "example": {"code": "result = desktop.open_datasource(parameters['file']).describe()"},
+                                        },
+                                        ensure_ascii=False,
+                                    ),
+                                }
+                            ],
+                        },
+                        {
+                            "role": "user",
+                            "id": "u2",
+                            "content": [
+                                {
+                                    "type": "text",
+                                    "text": "平台收到以下专家事件。结合主会话历史、计划和已确认信息处理；已有答案直接定向恢复，确实缺失才询问用户。\n[needs_info] Job abc",
+                                }
+                            ],
+                        },
+                        {
+                            "role": "assistant",
+                            "content": [{"type": "text", "text": "任务已完成。"}],
+                        },
+                    ],
+                }
+            }
+        }
+        packet = extract_session(session, source_path=Path("default_sess-v1.json"), encoding="utf-8", size=1024)
+        self.assertEqual(packet["utterance"], "以“事故点”为中心生成 500 米缓冲区并保存为 sde.事故影响建筑_500m")
+        self.assertEqual(len(packet["user_turns"]), 1)
+        self.assertEqual(packet["input_files"], [])
+        self.assertTrue(packet["ui_expert_injected"])
+        self.assertEqual(packet["selected_experts"], ["spatial-analysis-expert"])
+        self.assertEqual(packet["project_dirs"], ["E:\\agentx\\testData"])
+        self.assertEqual(packet["project_dirs_source"], "project_context_cwd")
+        self.assertTrue(packet["structural"]["called_run_desktop_script"])
+        self.assertEqual(packet["structural"]["error_codes"], [])
+        self.assertEqual(packet["completeness"], "complete")
+        self.assertNotIn("_expert_delegation_injected", packet)
+
+        self.assertTrue(
+            is_product_tree(Path(r"C:\Users\Administrator\AppData\Roaming\agentx.products-v1\idesktopx\out.json"))
+        )
+        self.assertTrue(
+            is_product_tree(
+                Path(r"C:\Users\Administrator\AppData\Roaming\agentx.products-v1\idesktopx\expert-transcripts\a\transcript.json")
+            )
+        )
+        self.assertTrue(
+            is_product_tree(Path(r"C:\Users\Administrator\AppData\Roaming\GeoAIChat\sessions\s1.json"))
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

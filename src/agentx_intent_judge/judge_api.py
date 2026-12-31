@@ -21,7 +21,7 @@ from agentx_intent_judge.prompt import FOLLOW_UP_SENTENCE, render_prompt
 DEFAULT_CONFIG_PATH = Path("judge.config.json")
 REQUIRED_KEYS = ("base_url", "api_key", "model")
 CONFIG_KEYS = (*REQUIRED_KEYS, "timeout", "retries", "temperature", "max_input_bytes", "max_input_tokens", "max_timeout", "independent", "max_tokens", "extra_body")
-FORBIDDEN_JUDGE_MODELS = ("glm-5.3-flash",)
+FORBIDDEN_JUDGE_MODELS: tuple[str, ...] = ()
 
 
 @dataclass
@@ -33,7 +33,7 @@ class JudgeConfig:
     retries: int = 2
     temperature: float = 0.0
     max_input_bytes: int = 2_000_000
-    max_input_tokens: int = 32_000
+    max_input_tokens: int = 64_000
     max_timeout: float = 300.0
     independent: bool | None = None
     max_tokens: int | None = None
@@ -92,7 +92,7 @@ def load_config(path: Path | None = None) -> JudgeConfig:
         retries=int(data.get("retries", 2)),
         temperature=float(data.get("temperature", 0.0)),
         max_input_bytes=data.get("max_input_bytes", 2_000_000),
-        max_input_tokens=data.get("max_input_tokens", 32_000),
+        max_input_tokens=data.get("max_input_tokens", 64_000),
         max_timeout=float(data.get("max_timeout", 300)),
         independent=data.get("independent"),
         max_tokens=data.get("max_tokens"),
@@ -104,16 +104,32 @@ def build_messages(packet: dict[str, Any], *, missing_udbx_output_path: str) -> 
     from agentx_intent_judge.intent_view import build_intent_view
     pasted = build_intent_view(packet)
     flags = dict(pasted.get("rubric_flags") or {})
-    flags["missing_udbx_output_path"] = missing_udbx_output_path
+    geoai = pasted.get("adapter") == "geoai-chat"
+    if not geoai:
+        flags["missing_udbx_output_path"] = missing_udbx_output_path
     pasted["rubric_flags"] = flags
+    # Strip verbose per-tool accuracy breakdown before sending to LLM (0 token overhead; kept in .view.json/.judge.json).
+    obs_for_llm = pasted.get("execution_observation")
+    if isinstance(obs_for_llm, dict) and "tool_call_accuracy" in obs_for_llm:
+        pasted = copy.deepcopy(pasted)
+        pasted["execution_observation"].pop("tool_call_accuracy", None)
     # Compact separators: indentation is pure token overhead for the model. The saved .view.json stays indented.
     packet_text = json.dumps(pasted, ensure_ascii=False, separators=(",", ":"))
     # Output format lives in judge-prompt.txt so the paste path and the API path match.
     user = f"{FOLLOW_UP_SENTENCE}\n\n{packet_text}\n"
     return [
-        {"role": "system", "content": render_prompt()},
+        {"role": "system", "content": render_prompt("geoai-chat" if geoai else "supermap")},
         {"role": "user", "content": user},
     ]
+
+
+class JudgeRequestError(ValueError):
+    """Keep the HTTP disposition separate from the potentially sensitive error body."""
+
+    def __init__(self, message, status=None):
+        super().__init__(message)
+        self.status = status
+        self.retryable = status is None or status in (408, 429) or status >= 500
 
 
 def call_judge(config: JudgeConfig, messages: list[dict[str, str]]) -> str:
@@ -135,21 +151,24 @@ def call_judge(config: JudgeConfig, messages: list[dict[str, str]]) -> str:
         raise ValueError(f"估算token {estimate} 超过 max_input_tokens={config.max_input_tokens}；未发送。")
     timeout = effective_timeout(config.timeout, estimate, config.max_timeout)
     last_error = "未知错误"
+    status = None
     for attempt in range(config.retries + 1):
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 payload = json.loads(response.read().decode("utf-8"))
             return _extract_text(payload)
         except urllib.error.HTTPError as exc:
+            status = exc.code
             detail = exc.read().decode("utf-8", "replace")[:300]
             last_error = f"HTTP {exc.code}: {detail}"
             if exc.code not in (408, 429) and exc.code < 500:
                 break
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            status = None
             last_error = f"网络错误: {exc}"
         if attempt < config.retries:
             time.sleep(2**attempt)
-    raise ValueError(f"调用评判端点失败（{config.host}）: {last_error}")
+    raise JudgeRequestError(f"调用评判端点失败（{config.host}）: {last_error}", status)
 
 
 def _extract_text(payload: Any) -> str:

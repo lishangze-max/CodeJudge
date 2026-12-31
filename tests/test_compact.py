@@ -38,13 +38,91 @@ class CompactTests(unittest.TestCase):
 
     def test_compact_reply_parses_end_to_end(self):
         r = parse_reply_text(json.dumps(payload()), packet=PACKET, cli_rubric="must_ask", require_schema=True)
-        self.assertEqual(r["意图层总评"]["verdict_code"], "INTENT_PASS")
+        self.assertEqual(r["最终分数"], 100.0)
+        self.assertNotIn("verdict_code", r["意图层总评"])
 
     def test_wrong_role_refs_still_rejected(self):
         with self.assertRaisesRegex(ValueError, "来源角色"):
             parse_intent(payload(basis_refs=["agent_1"]), PACKET, "must_ask")
         with self.assertRaisesRegex(ValueError, "来源角色"):
             parse_intent(payload(evidence_refs=["user_1"]), PACKET, "must_ask")
+
+    def test_compact_autobind_does_not_pollute_unrelated_noncritical_checkpoints(self):
+        from agentx_intent_judge.intent_view import build_intent_view
+        view = build_intent_view({
+            "utterance": "对 E:\\data\\a.xlsx 做 500 米缓冲，展示名称保留中文",
+            "intent_evidence": [{"source": "assistant_statement", "text": "按 500 米缓冲 E:\\data\\a.xlsx"}],
+        })
+        p = payload()
+        p["items"]["对象绑定"]["checkpoints"] = [
+            compact_cp(requirement="a.xlsx 作为输入", critical=True),
+        ]
+        p["items"]["约束理解"]["checkpoints"] = [
+            compact_cp(requirement="缓冲距离 500 米", critical=True, status="正确"),
+            compact_cp(requirement="展示名称保留中文", critical=False, status="错误"),
+        ]
+        r = parse_intent(p, view, "must_ask")
+        cps = r["items"]["约束理解"]["checkpoints"]
+        self.assertEqual(cps[0]["parameter_refs"], ["param_2"])
+        self.assertEqual(cps[1]["parameter_refs"], [])
+        self.assertFalse(cps[1]["critical"])
+        self.assertEqual(r["意图层总评"]["critical_errors"], [])
+
+    def test_compact_multiple_distances_detects_missing_second_distance(self):
+        from agentx_intent_judge.intent_view import build_intent_view
+        view = build_intent_view({
+            "utterance": "对 river 做 150 米缓冲，对 lake 做 300 米缓冲",
+            "intent_evidence": [{"source": "assistant_statement", "text": "按 150 米和 300 米缓冲"}],
+        })
+        p = payload()
+        p["items"]["约束理解"]["checkpoints"] = [
+            compact_cp(requirement="river 缓冲距离 150 米", critical=True, status="正确"),
+        ]
+        r = parse_intent(p, view, "must_ask")
+        self.assertEqual(r["diagnostics"]["unbound_declared_parameters"], ["param_2"])
+        self.assertEqual(len(r["意图层总评"]["critical_unknowns"]), 1)
+        self.assertIn("关键证据不足", r["评判意见"])
+
+    def test_not_applicable_checkpoint_cannot_cover_declared_parameter(self):
+        from agentx_intent_judge.intent_view import build_intent_view
+        view = build_intent_view({
+            "utterance": "缓冲 500 米",
+            "intent_evidence": [{"source": "assistant_statement", "text": "按 500 米缓冲"}],
+        })
+        p = payload()
+        p["items"]["约束理解"]["checkpoints"] = [
+            compact_cp(requirement="无需约束", critical=False, status="不适用", evidence_refs=[]),
+        ]
+        r = parse_intent(p, view, "must_ask")
+        self.assertEqual(r["diagnostics"]["unbound_declared_parameters"], ["param_1"])
+
+    def test_crs_fallback_not_promoted_by_distance_in_same_utterance(self):
+        from agentx_intent_judge.intent_view import build_intent_view
+        view = build_intent_view({
+            "utterance": "投影到 EPSG:4547 并做 300 米缓冲",
+            "intent_evidence": [{"source": "assistant_statement", "text": "按 300 米缓冲"}],
+        })
+        p = payload()
+        p["items"]["约束理解"]["checkpoints"] = [
+            compact_cp(requirement="缓冲距离 300 米", critical=True, status="正确"),
+        ]
+        r = parse_intent(p, view, "must_ask")
+        self.assertEqual(r["diagnostics"]["unbound_declared_parameters"], ["param_2"])
+        gen = [c for c in r["items"]["约束理解"]["checkpoints"] if c.get("generated_by_program")]
+        self.assertEqual(len(gen), 1)
+        self.assertFalse(gen[0]["critical"])
+        self.assertEqual(r["意图层总评"]["critical_unknowns"], [])
+
+    def test_invalid_parameter_refs_isolated_by_sanitize_reply(self):
+        from agentx_intent_judge.intent_view import build_intent_view
+        view = build_intent_view(PACKET)
+        p = payload()
+        p["items"]["约束理解"]["checkpoints"][0]["parameter_refs"] = ["param_99"]
+        clean, errors = sanitize_reply(p, view)
+        self.assertEqual(len(errors), 1)
+        self.assertTrue(clean["items"]["约束理解"]["checkpoints"][0]["validation_recovery"])
+        r = parse_intent(clean, view, "must_ask")
+        self.assertEqual(r["diagnostics"]["isolated_checkpoint_count"], 1)
 
 
 class IsolationTests(unittest.TestCase):
@@ -62,16 +140,16 @@ class IsolationTests(unittest.TestCase):
         self.assertTrue(cp["basis_is_placeholder"])
         self.assertEqual(cp["original_status"], "正确")
 
-    def test_noncritical_isolation_does_not_make_overall_undetermined(self):
-        # 任务目标 etc. stay 非关键 here; one isolated non-critical checkpoint must not sink the verdict.
+    def test_noncritical_isolation_does_not_penalize_agent_score_and_marks_review(self):
+        # Judge reference error is isolated from the Agent's denominator and flagged for manual review.
         clean, _ = sanitize_reply(self.bad(evidence_refs=["nope"]), PACKET)
         r = parse_intent(clean, PACKET, "must_ask")
-        # It is not 无法判定 (the isolated checkpoint is non-critical). Each dimension here has a single checkpoint,
-        # so losing one costs that whole dimension (25 of 100 points): the band says 部分通过, not 通过.
-        self.assertNotEqual(r["意图层总评"]["verdict_code"], "INTENT_UNDETERMINED")
-        self.assertEqual(r["意图层总评"]["verdict_code"], "INTENT_PARTIAL_BAND")
-        self.assertEqual(r["意图识别分"]["score"], 75.0)
+        self.assertEqual(r["意图层总评"]["critical_unknowns"], [])
+        self.assertEqual(r["最终分数"], 100.0)
+        self.assertEqual(r["意图识别分"]["score"], 100.0)
         self.assertEqual(r["diagnostics"]["isolated_checkpoint_count"], 1)
+        self.assertEqual(r["delivery_usability"]["code"], "DELIVERY_NEEDS_REVIEW")
+        self.assertIn("评判引用异常隔离 1 项", r["评判意见"])
 
     def test_isolated_original_error_is_surfaced(self):
         clean, _ = sanitize_reply(self.bad(status="错误", evidence_refs=["nope"]), PACKET)
